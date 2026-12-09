@@ -30,6 +30,7 @@ export const FILTERS = [
   'dirty',
   'ahead',
   'ci-failing',
+  'claude-memory',
 ] as const
 
 export type FleetFilter = (typeof FILTERS)[number]
@@ -46,7 +47,7 @@ export const TOOLS = [
   {
     name: 'fleet',
     description:
-      'The followed repositories, one line each: workspace (the GitHub account that owns it), absolute path of the clone, branch, how it compares with GitHub (up-to-date, behind, ahead, diverged, not-cloned, no-upstream), uncommitted files, CI, open pull requests (null where GitHub was not asked yet), and whether the clone is ready to be worked in. With counts for the scope; `ciNotRead` says how many repositories `ciFailing` knows nothing about.',
+      "The followed repositories, one line each: workspace (the GitHub account that owns it), absolute path of the clone, branch, how it compares with GitHub (up-to-date, behind, ahead, diverged, not-cloned, no-upstream), uncommitted files, CI, open pull requests (null where GitHub was not asked yet), and whether the clone is ready to be worked in. With counts for the scope; `ciNotRead` says how many repositories `ciFailing` knows nothing about. Where claude-context-viewer is installed, `claudeMemoryIssues` counts what is wrong in a clone's Claude Code memory (broken links, files missing from MEMORY.md, bad frontmatter); `withClaudeMemoryIssues` is null when it was not asked.",
     annotations: READ_ONLY,
     inputSchema: {
       type: 'object',
@@ -62,7 +63,7 @@ export const TOOLS = [
           type: 'string',
           enum: FILTERS,
           description:
-            '"attention" keeps what needs a look: behind or diverged, uncommitted files, unpushed commits, failing CI. Default "all".',
+            '"attention" keeps what needs a look: behind or diverged, uncommitted files, unpushed commits, failing CI. "claude-memory" keeps the clones whose Claude Code memory has problems. Default "all".',
         },
         search: {
           type: 'string',
@@ -75,7 +76,7 @@ export const TOOLS = [
   {
     name: 'repo',
     description:
-      'One followed repository in full: what GitHub says of it, its clone (absolute path, branch, upstream, ahead and behind, uncommitted files, last commit), the tools set up in it, and — when it is not ready to be worked in — why.',
+      'One followed repository in full: what GitHub says of it, its clone (absolute path, branch, upstream, ahead and behind, uncommitted files, last commit), the tools set up in it, the problems claude-context-viewer finds in its Claude Code memory (null when that tool is not installed), and — when it is not ready to be worked in — why.',
     annotations: READ_ONLY,
     inputSchema: {
       type: 'object',

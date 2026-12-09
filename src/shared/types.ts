@@ -109,6 +109,20 @@ export type RepoStatus = {
   group: string | null
   /** code-atlas in this clone: null when it is not set up here, with its recorded score if any. */
   atlas: { score: AtlasScore | null } | null
+  /**
+   * What claude-context-viewer finds wrong in the Claude Code memory of this clone: null when it
+   * finds nothing, or was not there to ask (`StatusPayload.claudeMemoryRead`).
+   */
+  claudeMemory: ClaudeMemory | null
+}
+
+/** The problems claude-context-viewer counted in a project's memory — read as it reports them. */
+export type ClaudeMemory = {
+  issues: number
+  /** Files in the memory folder, when it said. */
+  files: number | null
+  /** Problems by kind, in its own words: `broken-link`, `orphan`, `no-type`… */
+  kinds: Record<string, number>
 }
 
 /**
@@ -357,6 +371,8 @@ export type StatusPayload = {
   archived: ArchivedRepo[]
   /** Repositories listed but not detailed yet: their CI and counts are still to come. */
   pendingDetails: number
+  /** claude-context-viewer was asked about the memory: a clone without problems has none. */
+  claudeMemoryRead: boolean
   /** What could not be read: an account GitHub refused, a signed-out gh. */
   warnings: string[]
 }

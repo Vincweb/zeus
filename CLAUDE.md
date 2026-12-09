@@ -59,6 +59,7 @@ src/server/
   install.ts            les recettes d'installation : lecture, plan, exécution, mise à jour, lancement
   terminal.ts           ouvrir Terminal sur un outil (macOS)
   atlas.ts              le score que code-atlas a enregistré dans un clone
+  claudeMemory.ts       ce que claude-context-viewer trouve de travers dans la mémoire Claude de chaque clone
   journal.ts            ce que le serveur de la page a fait : ses lignes, les actions, les outils lancés
   versions.ts           les outils de la machine, Claude Code et Zeus lui-même sont-ils à jour
   selfCommand.ts        la commande qui relance ce Zeus, pour un prompt donné à un agent

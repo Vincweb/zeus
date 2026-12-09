@@ -138,6 +138,7 @@ const repo = (name: string, extra: Partial<RepoStatus> = {}): RepoStatus => ({
   workspace: 'Vincweb',
   group: null,
   atlas: null,
+  claudeMemory: null,
   ...extra,
 })
 
@@ -220,6 +221,7 @@ const status = (repos: RepoStatus[]): StatusPayload => ({
     pushedAt: null,
   })),
   pendingDetails: 0,
+  claudeMemoryRead: true,
   warnings: [],
 })
 
@@ -228,7 +230,10 @@ const fleet = status([
   repo('late', { sync: 'behind', remoteHasNew: true }),
   repo('busy', { local: clone('busy', { dirtyFiles: 4, ahead: 1 }), sync: 'ahead' }),
   repo('absent', { local: null, sync: 'not-cloned' }),
-  repo('red', { remote: remote('red', { ci: 'failure' }) }),
+  repo('red', {
+    remote: remote('red', { ci: 'failure' }),
+    claudeMemory: { issues: 3, files: 9, kinds: { 'broken-link': 2, orphan: 1 } },
+  }),
   repo('api', { id: 'acme/api', workspace: 'acme', local: null, sync: 'not-cloned' }),
 ])
 
@@ -259,6 +264,7 @@ test('counts the scope it is given and narrows what it lists', () => {
     withUnpushedCommits: 1,
     ciFailing: 1,
     ciNotRead: 0,
+    withClaudeMemoryIssues: 1,
   })
   assert.deepEqual(all.workspaces, ['Vincweb', 'acme'])
   assert.equal(all.repos[0]?.path, '/fleet/clean')
@@ -273,6 +279,13 @@ test('counts the scope it is given and narrows what it lists', () => {
   ])
   assert.deepEqual(ids(fleetView(fleet, fleet.repos, { filter: 'to-clone' })), ['absent', 'api'])
   assert.deepEqual(ids(fleetView(fleet, fleet.repos, { search: 'busy description' })), ['busy'])
+  const memory = fleetView(fleet, fleet.repos, { filter: 'claude-memory' })
+  assert.deepEqual(ids(memory), ['red'])
+  assert.equal(memory.repos[0]?.claudeMemoryIssues, 3)
+  assert.equal(all.repos[0]?.claudeMemoryIssues, undefined)
+  // Without claude-context-viewer, nothing is known of the memory: no count rather than zero.
+  const unread = { ...fleet, claudeMemoryRead: false }
+  assert.equal(fleetView(unread, unread.repos, {}).counts.withClaudeMemoryIssues, null)
 
   // One workspace: the counts are about it alone.
   const acme = fleetView(
@@ -294,6 +307,16 @@ test('gives one repository in full, and the parent folder with its accounts', ()
   assert.equal(late.ready, false)
   assert.equal(late.notReadyBecause?.length, 1)
   assert.equal(repoView(fleet, fleet.repos[3] as RepoStatus).clone, null)
+  assert.deepEqual(clean.claudeMemory, { issues: 0, byKind: {} })
+  assert.deepEqual(repoView(fleet, fleet.repos[4] as RepoStatus).claudeMemory, {
+    issues: 3,
+    byKind: { 'broken-link': 2, orphan: 1 },
+    details: 'claude-context-viewer memory /fleet/red',
+  })
+  assert.equal(
+    repoView({ ...fleet, claudeMemoryRead: false }, fleet.repos[0] as RepoStatus).claudeMemory,
+    null,
+  )
 
   const home = homeView(fleet)
   assert.equal(home.signedInAs, 'Vincweb')

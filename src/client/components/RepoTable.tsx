@@ -154,6 +154,43 @@ const AtlasCell = ({ atlas, href }: { atlas: RepoStatus['atlas']; href: string |
   )
 }
 
+/** claude-context-viewer's words for each kind of problem, in French; an unknown one shows as is. */
+const MEMORY_KINDS: Record<string, string> = {
+  'broken-link': 'liens cassés',
+  orphan: 'hors de l’index',
+  'dead-index': 'lignes d’index sans fichier',
+  'index-cut': 'index trop long',
+  'no-frontmatter': 'sans frontmatter',
+  'no-name': 'sans name:',
+  'name-not-slug': 'name: qui n’est pas un slug',
+  'name-off-filename': 'name: différent du nom de fichier',
+  'no-description': 'sans description:',
+  'type-at-root': 'type: mal placé',
+  'no-type': 'sans type',
+  'unknown-type': 'type inconnu',
+}
+
+/**
+ * What claude-context-viewer finds wrong in the Claude Code memory of a clone — shown only when it
+ * finds something. Its detail is the tool's: the badge says where to look.
+ */
+const MemoryBadge = ({ memory, path }: { memory: RepoStatus['claudeMemory']; path: string }) => {
+  if (!memory || memory.issues === 0) return null
+  const kinds = Object.entries(memory.kinds)
+    .map(([kind, count]) => `${count} ${MEMORY_KINDS[kind] ?? kind}`)
+    .join(' · ')
+  return (
+    <div className="mt-1">
+      <Badge
+        tone="warn"
+        title={`La mémoire Claude Code de ce clone, d’après claude-context-viewer${kinds ? ` : ${kinds}` : ''}\nLe détail : claude-context-viewer memory ${path}`}
+      >
+        Mémoire : {plural(memory.issues, 'problème', 'problèmes')}
+      </Badge>
+    </div>
+  )
+}
+
 const Row = ({
   repo,
   account,
@@ -219,6 +256,7 @@ const Row = ({
               <BranchIcon width="12" height="12" />
               {local.branch ?? 'HEAD détachée'}
             </div>
+            <MemoryBadge memory={repo.claudeMemory} path={local.path} />
           </>
         ) : (
           <span className="text-faint">—</span>

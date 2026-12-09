@@ -115,6 +115,7 @@ const KEEP: Record<FleetFilter, (repo: RepoStatus) => boolean> = {
   dirty: (repo) => (repo.local?.dirtyFiles ?? 0) > 0,
   ahead: (repo) => (repo.local?.ahead ?? 0) > 0,
   'ci-failing': (repo) => repo.remote.ci === 'failure',
+  'claude-memory': (repo) => (repo.claudeMemory?.issues ?? 0) > 0,
 }
 
 const count = (repos: RepoStatus[], keep: (repo: RepoStatus) => boolean) =>
@@ -136,6 +137,8 @@ const line = (repo: RepoStatus) => ({
   ready: notReadyBecause(repo).length === 0,
   // The score code-atlas recorded in the clone — its baseline — when it is set up there.
   ...(repo.atlas ? { codeAtlasScore: repo.atlas.score?.overall ?? null } : {}),
+  // What claude-context-viewer finds wrong in the clone's Claude Code memory, when it finds any.
+  ...(repo.claudeMemory ? { claudeMemoryIssues: repo.claudeMemory.issues } : {}),
 })
 
 /**
@@ -175,6 +178,8 @@ export const fleetView = (
       ciFailing: count(repos, KEEP['ci-failing']),
       // Repositories whose CI and counts GitHub was not asked for: `ciFailing` says nothing of them.
       ciNotRead: count(repos, (repo) => !repo.remote.detailed && !repo.remote.isArchived),
+      // Null when claude-context-viewer was not there to ask: then nothing is known of it.
+      withClaudeMemoryIssues: status.claudeMemoryRead ? count(repos, KEEP['claude-memory']) : null,
     },
     shown: shown.length,
     repos: shown.map(line),
@@ -225,6 +230,18 @@ export const repoView = (status: StatusPayload, repo: RepoStatus) => {
       recordedAt: repo.atlas.score?.savedAt ?? null,
       families: repo.atlas.score?.families ?? [],
     },
+    // What claude-context-viewer finds wrong in the Claude Code memory of the clone, and the
+    // command that lists it file by file. Null when the tool was not there to ask.
+    claudeMemory:
+      repo.local && status.claudeMemoryRead
+        ? {
+            issues: repo.claudeMemory?.issues ?? 0,
+            byKind: repo.claudeMemory?.kinds ?? {},
+            ...(repo.claudeMemory
+              ? { details: `claude-context-viewer memory ${repo.local.path}` }
+              : {}),
+          }
+        : null,
   }
 }
 
