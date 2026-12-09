@@ -36,7 +36,7 @@ const isSetUpIn = (dir: string, detect: NonNullable<ToolConfig['detect']>) =>
   (detect.dependency !== undefined && dependsOn(dir, detect.dependency))
 
 /** Whether a program is there to be run: a file by that name, executable, in a folder of the PATH. */
-const onPath = (command: string) =>
+export const onPath = (command: string) =>
   (process.env.PATH ?? '').split(path.delimiter).some((dir) => {
     try {
       fs.accessSync(path.join(dir, command), fs.constants.X_OK)

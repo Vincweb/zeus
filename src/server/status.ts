@@ -12,6 +12,7 @@ import type {
   Workspace,
 } from '../shared/types'
 import { readAtlas } from './atlas'
+import { memoryOf, readClaudeMemory } from './claudeMemory'
 import { mapLimit } from './exec'
 import { fetchDetails, knownDetail, listOwnerRepos, type ListedRepo } from './github'
 import { folderFor, followsRepo, tilde, toolsOf, type Home } from './home'
@@ -228,6 +229,8 @@ export const collectStatus = async (
   version = '',
   { githubMaxAgeMs = 0, complete = false }: { githubMaxAgeMs?: number; complete?: boolean } = {},
 ): Promise<StatusPayload> => {
+  // Asked at once, beside GitHub: it reads only `~/.claude`, and takes a moment on a large one.
+  const memory = readClaudeMemory()
   const [fleet, locals, protocol] = await Promise.all([
     listFleet(home, githubMaxAgeMs),
     mapLimit(findRepos(home.root, home.config.scanDepth), 8, (dir) =>
@@ -303,6 +306,7 @@ export const collectStatus = async (
       workspace: remote.owner,
       group: local ? folderOf(local.relativePath) : null,
       atlas: null,
+      claudeMemory: null,
     }
   })
   repos.sort((a, b) => byName(a.remote.name, b.remote.name))
@@ -311,6 +315,10 @@ export const collectStatus = async (
   // behind, read as it is (see CLAUDE.md, « Frontière »).
   const tools = readTools(toolsOf(home), repos)
   for (const repo of repos) if (repo.local) repo.atlas = readAtlas(repo.local.path)
+  // And what claude-context-viewer finds wrong in the Claude Code memory of each clone.
+  const reading = await memory
+  if (!reading.read && reading.warning) warnings.push(reading.warning)
+  for (const repo of repos) if (repo.local) repo.claudeMemory = memoryOf(reading, repo.local.path)
 
   // Where a new clone may go besides its account's folder: the root, and every folder that
   // already holds one.
@@ -340,6 +348,7 @@ export const collectStatus = async (
     tools,
     archived,
     pendingDetails: repos.filter((repo) => !repo.remote.detailed && !repo.remote.isArchived).length,
+    claudeMemoryRead: reading.read,
     warnings,
   }
 }
