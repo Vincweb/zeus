@@ -209,7 +209,10 @@ is over can be closed.
 Where code-atlas is set up, the list of repositories shows the score it **recorded** — its baseline,
 `.code-atlas/baseline.json`, accepted on a given day — not a measure taken now. While code-atlas
 runs under Zeus (« Lancer » on its card), that score is a link: it opens the clone in code-atlas's
-page, at the address code-atlas announced.
+page, at the address code-atlas announced. A clone that is an npm project with no score yet gets
+« Auditer » instead: Zeus runs `code-atlas --update-baseline --skip-commands` there — what
+code-atlas's own page does at its first analysis, static rules only — and the score shows once
+`.code-atlas/baseline.json` is written, a file to commit. A recorded baseline is never replaced.
 
 Where claude-context-viewer (0.5.0 or later) is installed, a clone whose Claude Code memory does not
 add up — a `[[link]]` to a memory never written, a file missing from `MEMORY.md`, a frontmatter that
@@ -295,6 +298,11 @@ fast-forward. Never a merge, a rebase or a stash:
 Untracked files do not stand in the way: git itself refuses the fast-forward if they were about to
 be overwritten.
 
+A clone that is not on its default branch shows « Revenir sur main » under its branch: a fetch,
+`git switch` to the branch GitHub names as default (or `origin/HEAD` until GitHub has said), then the
+same fast-forward. It is only offered on a clone with nothing uncommitted, untracked files included,
+and the branch it leaves keeps its commits.
+
 Clones are fetched over SSH when GitHub knows a key on the machine, over HTTPS otherwise — git
 then borrows the login of `gh`. It is a fact of the machine: it is observed, and written in no
 config.
@@ -324,7 +332,7 @@ The page can run `git clone` and `git fetch`: it obeys only itself.
 pnpm install
 pnpm dev --root ..     # API on :4900 with reload, page on :4901
 pnpm check             # lint, types, tests, build
-pnpm readme:images     # regenerate docs/media from the invented fleet (needs Chrome)
+pnpm build && pnpm readme:images   # regenerate docs/media from the invented fleet (needs Chrome)
 ```
 
 The same skeleton as [claude-context-viewer](https://github.com/Vincweb/claude-context-viewer)

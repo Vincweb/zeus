@@ -53,12 +53,12 @@ src/server/
   github.ts             liste des repos d'un compte, puis leurs détails par petits lots
   local.ts              recherche des clones, lecture de `git status`
   status.ts             le rapprochement GitHub ↔ clones ; ce qui est détaillé tout de suite ou après
-  actions.ts            clone, mise à jour (fetch + avance rapide)
+  actions.ts            clone, mise à jour (fetch + avance rapide), retour sur la branche par défaut
   setup.ts              faire d'un dossier un dossier parent
   tools.ts              où chaque outil est en place
   install.ts            les recettes d'installation : lecture, plan, exécution, mise à jour, lancement
   terminal.ts           ouvrir Terminal sur un outil (macOS)
-  atlas.ts              le score que code-atlas a enregistré dans un clone
+  atlas.ts              le score que code-atlas a enregistré dans un clone, et son premier audit
   claudeMemory.ts       ce que claude-context-viewer trouve de travers dans la mémoire Claude de chaque clone
   journal.ts            ce que le serveur de la page a fait : ses lignes, les actions, les outils lancés
   versions.ts           les outils de la machine, Claude Code et Zeus lui-même sont-ils à jour
@@ -94,7 +94,8 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
 - **Une action ne reçoit qu'un `owner/name`.** URL et chemins viennent du statut que le serveur a
   lui-même collecté, jamais de la requête. Toute nouvelle action passe par `mayAct` (`host.ts`).
 - **Mettre à jour n'avance que tout droit** : fetch puis `merge --ff-only`. Jamais de merge, de
-  rebase, de stash, de reset.
+  rebase, de stash, de reset. Revenir sur la branche par défaut (`switchToDefault`) suit la même
+  règle, et seulement sur un clone sans aucune modification, fichiers non suivis compris.
 - **Pas de shell, pas d'invite** : tout passe par `exec` (`execFile`, délai, invites coupées).
   Une seule exception, voulue : l'icône de terminal d'un outil ouvre Terminal (macOS) sur une
   ligne que l'utilisateur voit tourner et peut arrêter (`terminal.ts`). Le dossier et les mots y
@@ -114,7 +115,8 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
   seulement montré, à copier.
 - **Zeus rassemble les résultats d'un outil, il ne les calcule pas** : le score d'un clone est celui
   que code-atlas a enregistré (`.code-atlas/baseline.json`, sa référence), lu tel quel (`atlas.ts`)
-  — un fichier absent ou d'une autre forme ne donne aucun score.
+  — un fichier absent ou d'une autre forme ne donne aucun score. « Auditer » lance code-atlas pour
+  qu'il l'écrive lui-même (`--update-baseline --skip-commands`), seulement là où il n'y en a pas.
 - **« À jour » ne vaut que pour la machine, Claude Code et Zeus lui-même** (`versions.ts`, à part
   du statut : npm et GitHub sont interrogés). La version d'un outil dans un projet relève des
   dépendances de ce projet — voir « Frontière ». Zeus ne se remplace jamais : il montre la commande
