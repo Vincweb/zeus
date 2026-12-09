@@ -37,9 +37,19 @@ export const ClaudeDialog = ({
           Piloter avec Claude
         </h2>
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
-          Ce dossier est branché à Claude Code : son <span className="font-mono">.mcp.json</span>{' '}
-          déclare le serveur MCP de Zeus. Une session ouverte ici lui demande où travailler, puis
-          ouvre une session dans le repo concerné.
+          Ce dossier est branché à Claude Code :{' '}
+          {home.claude.scope === 'project' ? (
+            <>
+              son <span className="font-mono">.mcp.json</span> déclare
+            </>
+          ) : (
+            <>
+              <span className="font-mono">~/.claude.json</span> déclare,{' '}
+              {home.claude.scope === 'user' ? 'pour tous tes dossiers' : 'pour ce dossier'},
+            </>
+          )}{' '}
+          le serveur MCP de Zeus. Une session ouverte ici lui demande où travailler, puis ouvre une
+          session dans le repo concerné.
         </p>
         <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0 text-[12.5px] text-muted">
           <li>
@@ -49,7 +59,8 @@ export const ClaudeDialog = ({
           </li>
           <li>
             <span className="font-medium text-text">Ce qu’il fait quand tu le lui demandes</span> —
-            mettre à jour (avance rapide seulement), cloner, installer un outil.
+            mettre à jour (avance rapide seulement), cloner, remettre un clone propre sur sa branche
+            par défaut, lancer un premier audit code-atlas, installer un outil.
           </li>
           <li>
             <span className="font-medium text-text">Ce qu’il ne fait pas</span> — analyser un projet

@@ -250,17 +250,23 @@ claude mcp add -s project zeus -- npx -y --@vincweb:registry=https://registry.np
 ```
 
 The registry is named on purpose: the command then works on any machine, whatever its `~/.npmrc`.
-`-s project` writes `.mcp.json` in the parent folder. The page gives the exact command until that
-is done, and Claude Code asks for your agreement the first time.
+`-s project` writes `.mcp.json` in the folder it is typed in — run it in the parent folder itself,
+since Claude Code reads only the `.mcp.json` of the folder a session opens on. A server declared
+for every folder (`-s user`) or for this one (`-s local`, in `~/.claude.json`) counts too. Until
+one of them is there, the page gives the exact command, `cd` included, and says when a
+`.mcp.json` above the parent folder declares Zeus to no effect. Claude Code asks for your agreement
+the first time.
 
-| Tool      | What it answers                                                                                                                                                                                                              |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fleet`   | the followed repositories, one line each: workspace, path of the clone, state, changes in progress, CI, ready or not — per account (`workspace`) and filtered (`attention`, `behind`, `dirty`, `to-clone`, `claude-memory`…) |
-| `repo`    | one repository in full, the problems in its Claude Code memory, and why its clone is not ready when it is not                                                                                                                |
-| `home`    | the workspaces, where their new clones go, the tools in place, the other git folders                                                                                                                                         |
-| `update`  | fetch then fast-forward — writes to disk                                                                                                                                                                                     |
-| `clone`   | clones a repository in the folder of its account — writes to disk                                                                                                                                                            |
-| `install` | installs a cross-project tool, in Claude Code, on the machine or in a clone — writes to disk                                                                                                                                 |
+| Tool             | What it answers                                                                                                                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fleet`          | the followed repositories, one line each: workspace, path of the clone, state, changes in progress, CI, ready or not — per account (`workspace`) and filtered (`attention`, `behind`, `dirty`, `to-clone`, `claude-memory`…) |
+| `repo`           | one repository in full, the problems in its Claude Code memory, and why its clone is not ready when it is not                                                                                                                |
+| `home`           | the workspaces, where their new clones go, the tools in place, the other git folders                                                                                                                                         |
+| `update`         | fetch then fast-forward — writes to disk                                                                                                                                                                                     |
+| `clone`          | clones a repository in the folder of its account — writes to disk                                                                                                                                                            |
+| `switch_default` | puts a clone with nothing uncommitted back on its default branch, then fast-forwards it — writes to disk                                                                                                                     |
+| `audit`          | the first code-atlas audit of a clone with no score yet: records `.code-atlas/baseline.json` — writes to disk                                                                                                                |
+| `install`        | installs a cross-project tool, in Claude Code, on the machine or in a clone — writes to disk                                                                                                                                 |
 
 The split: **Zeus says where and in what state**, Claude Code **opens the conversations**. The
 session of the parent folder is the orchestrator; to work in a repository it opens a session on

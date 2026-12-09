@@ -122,7 +122,34 @@ const GitHubCell = ({ repo }: { repo: RepoStatus }) => {
  * measure of now — or just that it is set up there. While code-atlas runs under Zeus, it opens
  * the clone in code-atlas's page.
  */
-const AtlasCell = ({ atlas, href }: { atlas: RepoStatus['atlas']; href: string | null }) => {
+const AtlasCell = ({
+  atlas,
+  href,
+  auditable,
+  busy,
+  onAudit,
+}: {
+  atlas: RepoStatus['atlas']
+  href: string | null
+  /** No score recorded yet, in a project code-atlas reads: its first audit is a click away. */
+  auditable: boolean
+  busy: boolean
+  onAudit: () => void
+}) => {
+  if (auditable && !atlas?.score) {
+    return (
+      <Button
+        disabled={busy}
+        onClick={onAudit}
+        title={
+          'Jamais audité : lance code-atlas --update-baseline --skip-commands dans ce clone.\n' +
+          'Il enregistre le score dans .code-atlas/baseline.json, un fichier à commiter. Les règles statiques seulement : ni lint ni tests.'
+        }
+      >
+        Auditer
+      </Button>
+    )
+  }
   if (!atlas) return <span className="text-faint">—</span>
   const { score } = atlas
   let shown: ReactNode
@@ -200,6 +227,8 @@ const Row = ({
   result,
   onClone,
   onUpdate,
+  onDefaultBranch,
+  onAudit,
 }: {
   repo: RepoStatus
   /** The label of its account, shown when several accounts share the table. */
@@ -212,8 +241,13 @@ const Row = ({
   result: ActionResult | undefined
   onClone: (repo: RepoStatus) => void
   onUpdate: (repo: RepoStatus) => void
+  onDefaultBranch: (repo: RepoStatus) => void
+  onAudit: (repo: RepoStatus) => void
 }) => {
   const { remote, local } = repo
+  // Off the default branch — or on no branch at all — when GitHub has said which one it is.
+  const offDefault =
+    local !== null && remote.defaultBranch !== null && local.branch !== remote.defaultBranch
   // The last commit of the default branch when GitHub was asked; the last push otherwise.
   const moved = remote.headCommittedAt ?? remote.pushedAt
   return (
@@ -256,6 +290,22 @@ const Row = ({
               <BranchIcon width="12" height="12" />
               {local.branch ?? 'HEAD détachée'}
             </div>
+            {offDefault && (
+              <div className="mt-1">
+                <Button
+                  disabled={busy || local.dirtyFiles > 0}
+                  onClick={() => onDefaultBranch(repo)}
+                  title={
+                    local.dirtyFiles > 0
+                      ? `Indisponible : ${plural(local.dirtyFiles, 'fichier modifié ou nouveau', 'fichiers modifiés ou nouveaux')} — à commiter ou ranger d’abord`
+                      : `git fetch, git switch ${remote.defaultBranch}, puis avance rapide s’il est en retard. La branche quittée garde ses commits.`
+                  }
+                >
+                  <BranchIcon width="12" height="12" />
+                  Revenir sur {remote.defaultBranch}
+                </Button>
+              </div>
+            )}
             <MemoryBadge memory={repo.claudeMemory} path={local.path} />
           </>
         ) : (
@@ -285,6 +335,9 @@ const Row = ({
           <AtlasCell
             atlas={repo.atlas}
             href={atlasUrl && local ? atlasProjectUrl(atlasUrl, local.path) : null}
+            auditable={repo.auditable}
+            busy={busy}
+            onAudit={() => onAudit(repo)}
           />
         </td>
       )}
@@ -326,6 +379,8 @@ export const RepoTable = ({
   results,
   onClone,
   onUpdate,
+  onDefaultBranch,
+  onAudit,
 }: {
   repos: RepoStatus[]
   /** The accounts to name on each row; empty when the table shows a single one. */
@@ -336,6 +391,8 @@ export const RepoTable = ({
   results: Readonly<Record<string, ActionResult>>
   onClone: (repo: RepoStatus) => void
   onUpdate: (repo: RepoStatus) => void
+  onDefaultBranch: (repo: RepoStatus) => void
+  onAudit: (repo: RepoStatus) => void
 }) => {
   if (repos.length === 0) {
     return (
@@ -346,7 +403,7 @@ export const RepoTable = ({
   }
   const labels = new Map(accounts.map((account) => [account.login, account.label]))
   // A column only where it says something: a fleet without code-atlas gets none.
-  const atlasColumn = repos.some((repo) => repo.atlas !== null)
+  const atlasColumn = repos.some((repo) => repo.atlas !== null || repo.auditable)
   const columns = atlasColumn ? 7 : 6
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-panel shadow-card">
@@ -397,6 +454,8 @@ export const RepoTable = ({
                 result={results[repo.id]}
                 onClone={onClone}
                 onUpdate={onUpdate}
+                onDefaultBranch={onDefaultBranch}
+                onAudit={onAudit}
               />
             ))}
           </tbody>

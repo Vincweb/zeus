@@ -74,6 +74,14 @@ export const cloneRepo = (root: string, id: string, folder: string | null) =>
 export const updateRepo = (root: string, id: string) =>
   post<ActionResult>('/api/update', { root, id })
 
+/** Puts a clean clone back on its default branch. */
+export const switchToDefault = (root: string, id: string) =>
+  post<ActionResult>('/api/default-branch', { root, id })
+
+/** The first code-atlas audit of a clone, which records its score. */
+export const auditRepo = (root: string, id: string) =>
+  post<ActionResult>('/api/atlas/audit', { root, id })
+
 /** Which accounts a root leaves out; every other one `gh` can see is followed. */
 export const saveAccounts = (root: string, hidden: string[]) =>
   post<{ hidden: string[] }>('/api/accounts', { root, hidden })

@@ -49,4 +49,5 @@ export const statusCommandFor = (root: string) => `${selfCommand()} status --roo
  * Declares this Zeus as an MCP server of the project Claude Code is started in — the root.
  * `-s project` writes `.mcp.json` there, so a session opened on the root gets the tools.
  */
-export const connectCommand = () => `claude mcp add -s project zeus -- ${selfCommand()} mcp`
+export const connectCommand = (root: string) =>
+  `cd ${quote(root)} && claude mcp add -s project zeus -- ${selfCommand()} mcp`

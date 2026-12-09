@@ -1,6 +1,8 @@
 import path from 'path'
 import type { RepoStatus, StatusPayload, ToolVersion, ZeusVersion } from '../../shared/types'
-import { cloneRepo, updateRepo } from '../actions'
+import { CODE_ATLAS } from '../../shared/routes'
+import { cloneRepo, switchRepoToDefault, updateRepo } from '../actions'
+import { auditRepo } from '../atlas'
 import { mapLimit } from '../exec'
 import { ConfigError, MARKER, expandTilde, findHome, loadHome, toolsOf } from '../home'
 import { installTool } from '../install'
@@ -230,6 +232,8 @@ export const repoView = (status: StatusPayload, repo: RepoStatus) => {
       recordedAt: repo.atlas.score?.savedAt ?? null,
       families: repo.atlas.score?.families ?? [],
     },
+    // No score recorded yet in an npm project: \`audit\` can record the first one.
+    codeAtlasAuditable: repo.auditable,
     // What claude-context-viewer finds wrong in the Claude Code memory of the clone, and the
     // command that lists it file by file. Null when the tool was not there to ask.
     claudeMemory:
@@ -362,6 +366,19 @@ const answer = async (ctx: McpContext, name: ToolName, params: Params): Promise<
       const status = await read(ctx, params, false)
       const repo = find(status, stringOf(params, 'repo'))
       return cloneRepo(status, repo, stringOf(params, 'folder') ?? null)
+    }
+    case 'switch_default': {
+      const status = await read(ctx, params, false)
+      return switchRepoToDefault(find(status, stringOf(params, 'repo')))
+    }
+    case 'audit': {
+      const status = await read(ctx, params, false)
+      const repo = find(status, stringOf(params, 'repo'))
+      const tool = toolsOf(loadHome(status.home.root)).find(
+        (candidate) => candidate.id === CODE_ATLAS,
+      )
+      if (!tool) throw new ToolError('code-atlas is not a tool of this root.')
+      return { id: repo.id, ...(await auditRepo(repo, tool)) }
     }
     case 'install': {
       const status = await read(ctx, params, false)

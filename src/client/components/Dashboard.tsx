@@ -13,6 +13,8 @@ import {
   saveFollowedRepos,
   stopRun,
   updateRepo,
+  switchToDefault,
+  auditRepo,
 } from '../api'
 import { clock, plural } from '../format'
 import {
@@ -246,6 +248,16 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
 
   const update = async (repo: RepoStatus) => {
     await run(repo.id, () => updateRepo(root, repo.id))
+    await refresh()
+  }
+
+  const toDefault = async (repo: RepoStatus) => {
+    await run(repo.id, () => switchToDefault(root, repo.id))
+    await refresh()
+  }
+
+  const audit = async (repo: RepoStatus) => {
+    await run(repo.id, () => auditRepo(root, repo.id))
     await refresh()
   }
 
@@ -569,6 +581,8 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
           results={results}
           onClone={setCloning}
           onUpdate={(repo) => void update(repo)}
+          onDefaultBranch={(repo) => void toDefault(repo)}
+          onAudit={(repo) => void audit(repo)}
         />
       </div>
 

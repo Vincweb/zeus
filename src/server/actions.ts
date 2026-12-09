@@ -146,6 +146,85 @@ export const cloneRepo = async (
   )
 }
 
+/**
+ * The default branch of a clone: GitHub's word when it was read, otherwise what the clone recorded
+ * of its origin (`origin/HEAD`). Null when neither says.
+ */
+const defaultBranchOf = async (dir: string, announced: string | null) => {
+  if (announced) return announced
+  const head = await exec(
+    'git',
+    ['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'],
+    {
+      cwd: dir,
+    },
+  )
+  const name = head.ok ? head.stdout.trim().replace(/^origin\//, '') : ''
+  return name === '' ? null : name
+}
+
+/**
+ * Puts a clone back on its default branch — only when nothing is lying around: a modified file,
+ * even a new one, and it stays where it is. A fetch first, so the branch can be made from the
+ * remote when the clone never had it; then a fast-forward when it is behind, and only then. Never
+ * a stash, never a reset: the branch left behind keeps its commits.
+ */
+export const switchToDefault = async (dir: string, announced: string | null): Promise<Outcome> => {
+  const before = await readBranchStatus(dir)
+  if (!before) return { outcome: 'failed', message: 'git status a échoué' }
+  if (before.dirtyFiles > 0) {
+    return {
+      outcome: 'failed',
+      message: `non fait : ${plural(before.dirtyFiles, 'fichier modifié ou nouveau', 'fichiers modifiés ou nouveaux')} — à commiter ou ranger d’abord`,
+    }
+  }
+  const fetched = await exec('git', [...GITHUB_AUTH, 'fetch', '--prune', '--quiet'], {
+    cwd: dir,
+    timeoutMs: 90_000,
+  })
+  if (!fetched.ok) return { outcome: 'failed', message: `fetch refusé : ${reasonOf(fetched)}` }
+  const branch = await defaultBranchOf(dir, announced)
+  if (branch === null) {
+    return {
+      outcome: 'failed',
+      message: 'branche par défaut inconnue : ni GitHub ni le clone ne la disent',
+    }
+  }
+  // A name GitHub gave, checked by git itself before it is ever an argument.
+  const valid = await exec('git', ['check-ref-format', '--branch', branch], { cwd: dir })
+  if (!valid.ok || branch.startsWith('-')) {
+    return { outcome: 'failed', message: `nom de branche refusé : ${branch}` }
+  }
+  if (before.branch === branch) {
+    return { outcome: 'switched', message: `déjà sur ${branch}` }
+  }
+  const switched = await exec('git', ['switch', '--quiet', branch], { cwd: dir })
+  if (!switched.ok) {
+    return { outcome: 'failed', message: `passage sur ${branch} refusé : ${reasonOf(switched)}` }
+  }
+  const after = await readBranchStatus(dir)
+  const behind = after?.behind ?? 0
+  if (after && after.ahead === 0 && behind > 0) {
+    const merged = await exec('git', ['merge', '--ff-only', '--quiet', '@{upstream}'], { cwd: dir })
+    if (merged.ok) {
+      return {
+        outcome: 'switched',
+        message: `sur ${branch}, avancé de ${plural(behind, 'commit', 'commits')}`,
+      }
+    }
+    return {
+      outcome: 'switched',
+      message: `sur ${branch} — avance rapide refusée : ${reasonOf(merged)}`,
+    }
+  }
+  return { outcome: 'switched', message: `sur ${branch}` }
+}
+
+export const switchRepoToDefault = async (repo: RepoStatus): Promise<ActionResult> =>
+  repo.local
+    ? result(repo, await switchToDefault(repo.local.path, repo.remote.defaultBranch))
+    : result(repo, { outcome: 'failed', message: 'pas encore cloné' })
+
 export const updateRepo = async (repo: RepoStatus): Promise<ActionResult> =>
   repo.local
     ? result(repo, await updateClone(repo.local.path))
