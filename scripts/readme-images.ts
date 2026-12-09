@@ -220,8 +220,18 @@ exit 1
 `,
     0o755,
   )
-  // On the PATH, which is all "installed on this machine" means for a command-line tool.
-  write(path.join(bin, 'claude-context-viewer'), '#!/bin/sh\n', 0o755)
+  // On the PATH, which is all "installed on this machine" means for a command-line tool. Recent
+  // enough to read the memory, and finding nothing wrong in it: the pictures are not about it.
+  write(
+    path.join(bin, 'claude-context-viewer'),
+    `#!/bin/sh
+case "$1" in
+  --version) echo 0.5.0 ;;
+  memory) echo '[]' ;;
+esac
+`,
+    0o755,
+  )
 }
 
 /**
