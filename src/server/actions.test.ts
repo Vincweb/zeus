@@ -5,7 +5,7 @@ import os from 'os'
 import path from 'path'
 import { test } from 'node:test'
 import type { RepoStatus, StatusPayload } from '../shared/types'
-import { cloneRepo, gitClone, safeFolder, updateClone } from './actions'
+import { cloneRepo, gitClone, safeFolder, switchToDefault, updateClone } from './actions'
 import { readBranchStatus } from './local'
 
 const git = (cwd: string, ...args: string[]) =>
@@ -104,6 +104,51 @@ test('says so when the branch follows nothing', async () => {
   await gitClone(origin, clone)
   git(clone, 'switch', '--quiet', '-c', 'solo')
   assert.equal((await updateClone(clone)).outcome, 'fetched-no-upstream')
+})
+
+test('puts a clean clone back on its default branch, and brings it forward', async () => {
+  const { origin, clone, pushMore } = fixture()
+  await gitClone(origin, clone)
+  git(clone, 'switch', '--quiet', '-c', 'feature')
+  commit(clone, 'feature.txt', 'f\n')
+  pushMore('a.txt', 'a\n')
+
+  const done = await switchToDefault(clone, 'main')
+  assert.equal(done.outcome, 'switched')
+  assert.match(done.message, /sur main, avancé de 1 commit/)
+  assert.equal((await readBranchStatus(clone))?.branch, 'main')
+  assert.ok(fs.existsSync(path.join(clone, 'a.txt')))
+  // The branch left behind keeps its commit.
+  assert.match(git(clone, 'log', '--oneline', 'feature'), /feature\.txt/)
+  assert.equal((await switchToDefault(clone, 'main')).message, 'déjà sur main')
+})
+
+test('finds the default branch in the clone when GitHub has not said it', async () => {
+  const { origin, clone } = fixture()
+  await gitClone(origin, clone)
+  git(clone, 'switch', '--quiet', '-c', 'feature')
+  assert.equal((await switchToDefault(clone, null)).outcome, 'switched')
+  assert.equal((await readBranchStatus(clone))?.branch, 'main')
+})
+
+test('leaves a clone with anything uncommitted on its branch, a new file included', async () => {
+  const { origin, clone } = fixture()
+  await gitClone(origin, clone)
+  git(clone, 'switch', '--quiet', '-c', 'feature')
+  fs.writeFileSync(path.join(clone, 'notes.txt'), 'mine\n')
+
+  const refused = await switchToDefault(clone, 'main')
+  assert.equal(refused.outcome, 'failed')
+  assert.match(refused.message, /1 fichier modifié ou nouveau/)
+  assert.equal((await readBranchStatus(clone))?.branch, 'feature')
+})
+
+test('refuses a branch name git would read as an option', async () => {
+  const { origin, clone } = fixture()
+  await gitClone(origin, clone)
+  git(clone, 'switch', '--quiet', '-c', 'feature')
+  assert.equal((await switchToDefault(clone, '--orphan')).outcome, 'failed')
+  assert.equal((await readBranchStatus(clone))?.branch, 'feature')
 })
 
 test('accepts plain folder names, a few levels deep, and nothing that climbs or hides', () => {

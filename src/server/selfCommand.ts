@@ -1,3 +1,4 @@
+import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -49,4 +50,16 @@ export const statusCommandFor = (root: string) => `${selfCommand()} status --roo
  * Declares this Zeus as an MCP server of the project Claude Code is started in — the root.
  * `-s project` writes `.mcp.json` there, so a session opened on the root gets the tools.
  */
-export const connectCommand = () => `claude mcp add -s project zeus -- ${selfCommand()} mcp`
+export const connectCommand = (root: string, home = os.homedir()) =>
+  `cd ${shortPath(root, home)} && claude mcp add -s project zeus -- ${selfCommand()} mcp`
+
+/**
+ * A folder as one would type it: `~/…` under the home folder — the `~` left out of the quotes, for
+ * the shell to expand — and its absolute path, quoted, anywhere else.
+ */
+export const shortPath = (dir: string, home: string) => {
+  const rest = home ? path.relative(home, dir) : ''
+  if (home && rest === '') return '~'
+  if (!home || rest.startsWith('..') || path.isAbsolute(rest)) return quote(dir)
+  return `~/${quote(rest)}`
+}

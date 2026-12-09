@@ -1,6 +1,6 @@
 {
   "name": "@vincweb/zeus",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Orchestrate a fleet of git repositories: the registry of the repos you follow, their state, clone and update in one click, and the cross-project tools that go with them",
   "keywords": [
     "git",
@@ -36,7 +36,7 @@
   "engines": {
     "node": ">=20"
   },
-  "packageManager": "pnpm@12.18.0",
+  "packageManager": "pnpm@12.28.0",
   "prettier": {
     "semi": false,
     "singleQuote": true,
@@ -59,22 +59,22 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.3",
-    "@tanstack/react-query": "^5.104.1",
+    "@tanstack/react-query": "^5.108.7",
     "@types/node": "^22.13.0",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.1",
-    "eslint": "^10.12.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.13.0",
-    "prettier": "^3.9.9",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "tailwindcss": "^4.3.3",
-    "tsup": "^8.3.6",
+    "tsup": "^9.0.0",
     "tsx": "^4.23.15",
-    "typescript": "^5.7.3",
-    "typescript-eslint": "^8.71.0",
-    "vite": "^8.3.2"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2"
   }
 }

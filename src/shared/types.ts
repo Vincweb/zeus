@@ -110,6 +110,11 @@ export type RepoStatus = {
   /** code-atlas in this clone: null when it is not set up here, with its recorded score if any. */
   atlas: { score: AtlasScore | null } | null
   /**
+   * A clone where code-atlas has recorded no score yet, and could: an npm project. The page offers
+   * its first audit there.
+   */
+  auditable: boolean
+  /**
    * What claude-context-viewer finds wrong in the Claude Code memory of this clone: null when it
    * finds nothing, or was not there to ask (`StatusPayload.claudeMemoryRead`).
    */
@@ -331,9 +336,19 @@ export type InstallResult = {
 }
 
 export type ClaudeLink = {
-  /** The `.mcp.json` of the root declares the Zeus server. */
+  /** A session opened on the root gets the Zeus server. */
   connected: boolean
-  /** The command that declares it, to run in the root. */
+  /**
+   * Where it is declared: the root's `.mcp.json` (project), or `~/.claude.json` for this folder
+   * (local) or for every folder (user).
+   */
+  scope: 'project' | 'local' | 'user' | null
+  /**
+   * A folder above the root whose `.mcp.json` declares it — which a session opened on the root
+   * does not read. Said with `~`, when there is one and nothing else connects the root.
+   */
+  declaredAbove: string | null
+  /** The command that declares it, from the root itself: `cd` into it comes first. */
   connectCommand: string
 }
 
@@ -390,6 +405,10 @@ export type ActionOutcome =
   | 'fetched-no-upstream'
   /** Fetched, but the branch and its upstream each hold commits the other lacks. */
   | 'diverged'
+  /** Put back on its default branch. */
+  | 'switched'
+  /** code-atlas recorded its first baseline in the clone. */
+  | 'audited'
   | 'failed'
 
 export type ActionResult = {

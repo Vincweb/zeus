@@ -8,7 +8,7 @@ Start with \`fleet\` — optionally narrowed to a workspace, or to what needs at
 
 Zeus orchestrates, it does not analyse code: for what one repository contains — architecture, quality, dependencies — work in that repository with its own tools. A clone marked not ready (behind GitHub, uncommitted files, detached HEAD) should be looked at with the user before anything is changed in it.
 
-\`update\` and \`clone\` write to the disk: \`update\` fetches and fast-forwards, never merges; \`clone\` never overwrites a folder. Run them only when the user asked for it.`
+\`update\`, \`clone\`, \`switch_default\` and \`audit\` write to the disk: \`update\` fetches and fast-forwards, never merges; \`clone\` never overwrites a folder; \`switch_default\` only moves a clone with nothing uncommitted; \`audit\` only records a first code-atlas baseline. Run them only when the user asked for it.`
 
 const ROOT = {
   type: 'string',
@@ -163,6 +163,54 @@ export const TOOLS = [
           type: 'string',
           description:
             'A folder under the root, a few plain names deep ("Sites/Vitrine"); "" for the root itself. Defaults to the folder of the owning account.',
+        },
+      },
+      required: ['repo'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'switch_default',
+    description:
+      "Puts one clone back on its repository's default branch: git fetch, git switch, then a fast-forward when the branch is behind. Refused when the clone has any modified or untracked file — nothing is stashed, reset or merged, and the branch left keeps its commits. Writes to the disk: run it when the user asked.",
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: ROOT,
+        repo: {
+          type: 'string',
+          description:
+            'The repository, as "owner/name" or by its bare name when only one carries it.',
+        },
+      },
+      required: ['repo'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'audit',
+    description:
+      'Runs the first code-atlas audit of one clone (`--update-baseline --skip-commands`), which records its score in `.code-atlas/baseline.json` — a file to commit. Only where `repo` says `codeAtlasAuditable`: a clone with a package.json and no score yet; a recorded baseline is never replaced. Can take a minute. Writes to the disk: run it when the user asked.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: ROOT,
+        repo: {
+          type: 'string',
+          description:
+            'The repository, as "owner/name" or by its bare name when only one carries it.',
         },
       },
       required: ['repo'],

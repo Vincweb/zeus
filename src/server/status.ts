@@ -1,7 +1,9 @@
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
 import type {
   ArchivedRepo,
+  ClaudeLink,
   DetailsPayload,
   LocalRepo,
   Orphan,
@@ -11,7 +13,7 @@ import type {
   SyncState,
   Workspace,
 } from '../shared/types'
-import { readAtlas } from './atlas'
+import { isAuditable, readAtlas } from './atlas'
 import { memoryOf, readClaudeMemory } from './claudeMemory'
 import { mapLimit } from './exec'
 import { fetchDetails, knownDetail, listOwnerRepos, type ListedRepo } from './github'
@@ -60,12 +62,49 @@ export const declaresZeus = (mcpJson: unknown) =>
     return words[words.length - 1] === 'mcp' && words.some((word) => /zeus/i.test(word))
   })
 
-const isConnected = (root: string) => {
+const readJsonFile = (file: string): unknown => {
   try {
-    return declaresZeus(parseJson(fs.readFileSync(path.join(root, '.mcp.json'), 'utf8')))
+    return parseJson(fs.readFileSync(file, 'utf8'))
   } catch {
-    return false
+    return undefined
   }
+}
+
+/** Where Claude Code keeps its user and local MCP servers: `~/.claude.json`. Read, never written. */
+const claudeJsonFile = () =>
+  process.env.CLAUDE_CONFIG_DIR
+    ? path.join(process.env.CLAUDE_CONFIG_DIR, '.claude.json')
+    : path.join(os.homedir(), '.claude.json')
+
+/**
+ * Whether a Claude Code session opened on the root gets the Zeus tools, and from which scope:
+ * the root's own `.mcp.json` (project), or `~/.claude.json` — for this folder (local), or for every
+ * folder (user). A `.mcp.json` in a folder above the root does not count: Claude Code reads the
+ * one of the folder the session is opened in. That one is named apart, `declaredAbove`, because it
+ * is what a `claude mcp add -s project` typed in the wrong folder leaves behind.
+ */
+export const readClaudeLink = (
+  root: string,
+  claudeJson: unknown = readJsonFile(claudeJsonFile()),
+): Omit<ClaudeLink, 'connectCommand'> => {
+  const scope = declaresZeus(readJsonFile(path.join(root, '.mcp.json')))
+    ? 'project'
+    : declaresZeus(asRecord(asRecord(asRecord(claudeJson)?.projects)?.[root]))
+      ? 'local'
+      : declaresZeus(claudeJson)
+        ? 'user'
+        : null
+  let declaredAbove: string | null = null
+  if (scope === null) {
+    for (let dir = path.dirname(root); ; dir = path.dirname(dir)) {
+      if (declaresZeus(readJsonFile(path.join(dir, '.mcp.json')))) {
+        declaredAbove = tilde(dir)
+        break
+      }
+      if (path.dirname(dir) === dir) break
+    }
+  }
+  return { connected: scope !== null, scope, declaredAbove }
 }
 
 const ownerOf = (githubId: string) => githubId.slice(0, githubId.indexOf('/'))
@@ -306,6 +345,7 @@ export const collectStatus = async (
       workspace: remote.owner,
       group: local ? folderOf(local.relativePath) : null,
       atlas: null,
+      auditable: false,
       claudeMemory: null,
     }
   })
@@ -314,7 +354,11 @@ export const collectStatus = async (
   // Where each tool is in place, and what code-atlas recorded in each clone — what the tool left
   // behind, read as it is (see CLAUDE.md, « Frontière »).
   const tools = readTools(toolsOf(home), repos)
-  for (const repo of repos) if (repo.local) repo.atlas = readAtlas(repo.local.path)
+  for (const repo of repos) {
+    if (!repo.local) continue
+    repo.atlas = readAtlas(repo.local.path)
+    repo.auditable = isAuditable(repo.local.path, repo.atlas)
+  }
   // And what claude-context-viewer finds wrong in the Claude Code memory of each clone.
   const reading = await memory
   if (!reading.read && reading.warning) warnings.push(reading.warning)
@@ -338,7 +382,7 @@ export const collectStatus = async (
       folders: [...folders].sort(),
       cloneProtocol: protocol,
       statusCommand: statusCommandFor(home.root),
-      claude: { connected: isConnected(home.root), connectCommand: connectCommand() },
+      claude: { ...readClaudeLink(home.root), connectCommand: connectCommand(home.root) },
       terminal: canOpenTerminal(),
       version,
     },

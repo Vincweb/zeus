@@ -8,8 +8,9 @@ import type {
   StatusPayload,
   ToolVersionsPayload,
 } from '../shared/types'
-import { claudeLink, fleetPath } from '../shared/routes'
-import { cloneRepo, updateRepo } from './actions'
+import { CODE_ATLAS, claudeLink, fleetPath } from '../shared/routes'
+import { cloneRepo, switchRepoToDefault, updateRepo } from './actions'
+import { auditRepo } from './atlas'
 import { openInBrowser, openUrl, pageUrl } from './browser'
 import { listOwnerRepos } from './github'
 import {
@@ -233,6 +234,44 @@ export const serveZeus = ({
                 (result) => result,
               )
             : null
+        })
+
+      // Back on the default branch: only a clone with nothing lying around, and only forward.
+      case '/api/default-branch':
+        return onRepo(request, async (current, id) => {
+          const repo = current.repos.find((candidate) => candidate.id === id)
+          return repo
+            ? journal.track(
+                `Retour de ${repo.id} sur sa branche par défaut`,
+                repo.local?.relativePath ?? null,
+                () => switchRepoToDefault(repo),
+                (result) => result,
+              )
+            : null
+        })
+
+      // The first audit of a clone by code-atlas: what runs is the recipe of this root's
+      // code-atlas, in a clone this server found itself, and only where no score is recorded.
+      case '/api/atlas/audit':
+        return onRepo(request, async (current, id, body) => {
+          const repo = current.repos.find((candidate) => candidate.id === id)
+          if (!repo) return null
+          const root = rootOf(asString(body.root))
+          const tool = toolsOf(loadHome(root)).find((candidate) => candidate.id === CODE_ATLAS)
+          if (!tool) throw new Refusal(404, 'code-atlas n’est pas un outil de ce dossier')
+          const outcome = await journal.track(
+            `Audit code-atlas de ${repo.id}`,
+            repo.local?.relativePath ?? null,
+            () => auditRepo(repo, tool),
+            (done) => done,
+          )
+          known.delete(root)
+          return {
+            id: repo.id,
+            ok: outcome.ok,
+            outcome: outcome.ok ? 'audited' : 'failed',
+            message: outcome.message,
+          } satisfies ActionResult
         })
 
       // A tool installed with a click. The request names a tool and at most a repository; what

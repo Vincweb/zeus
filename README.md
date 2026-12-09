@@ -209,7 +209,10 @@ is over can be closed.
 Where code-atlas is set up, the list of repositories shows the score it **recorded** — its baseline,
 `.code-atlas/baseline.json`, accepted on a given day — not a measure taken now. While code-atlas
 runs under Zeus (« Lancer » on its card), that score is a link: it opens the clone in code-atlas's
-page, at the address code-atlas announced.
+page, at the address code-atlas announced. A clone that is an npm project with no score yet gets
+« Auditer » instead: Zeus runs `code-atlas --update-baseline --skip-commands` there — what
+code-atlas's own page does at its first analysis, static rules only — and the score shows once
+`.code-atlas/baseline.json` is written, a file to commit. A recorded baseline is never replaced.
 
 Where claude-context-viewer (0.5.0 or later) is installed, a clone whose Claude Code memory does not
 add up — a `[[link]]` to a memory never written, a file missing from `MEMORY.md`, a frontmatter that
@@ -250,17 +253,23 @@ claude mcp add -s project zeus -- npx -y --@vincweb:registry=https://registry.np
 ```
 
 The registry is named on purpose: the command then works on any machine, whatever its `~/.npmrc`.
-`-s project` writes `.mcp.json` in the parent folder. The page gives the exact command until that
-is done, and Claude Code asks for your agreement the first time.
+`-s project` writes `.mcp.json` in the folder it is typed in — run it in the parent folder itself,
+since Claude Code reads only the `.mcp.json` of the folder a session opens on. A server declared
+for every folder (`-s user`) or for this one (`-s local`, in `~/.claude.json`) counts too. Until
+one of them is there, the page gives the exact command, `cd` included, and says when a
+`.mcp.json` above the parent folder declares Zeus to no effect. Claude Code asks for your agreement
+the first time.
 
-| Tool      | What it answers                                                                                                                                                                                                              |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fleet`   | the followed repositories, one line each: workspace, path of the clone, state, changes in progress, CI, ready or not — per account (`workspace`) and filtered (`attention`, `behind`, `dirty`, `to-clone`, `claude-memory`…) |
-| `repo`    | one repository in full, the problems in its Claude Code memory, and why its clone is not ready when it is not                                                                                                                |
-| `home`    | the workspaces, where their new clones go, the tools in place, the other git folders                                                                                                                                         |
-| `update`  | fetch then fast-forward — writes to disk                                                                                                                                                                                     |
-| `clone`   | clones a repository in the folder of its account — writes to disk                                                                                                                                                            |
-| `install` | installs a cross-project tool, in Claude Code, on the machine or in a clone — writes to disk                                                                                                                                 |
+| Tool             | What it answers                                                                                                                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fleet`          | the followed repositories, one line each: workspace, path of the clone, state, changes in progress, CI, ready or not — per account (`workspace`) and filtered (`attention`, `behind`, `dirty`, `to-clone`, `claude-memory`…) |
+| `repo`           | one repository in full, the problems in its Claude Code memory, and why its clone is not ready when it is not                                                                                                                |
+| `home`           | the workspaces, where their new clones go, the tools in place, the other git folders                                                                                                                                         |
+| `update`         | fetch then fast-forward — writes to disk                                                                                                                                                                                     |
+| `clone`          | clones a repository in the folder of its account — writes to disk                                                                                                                                                            |
+| `switch_default` | puts a clone with nothing uncommitted back on its default branch, then fast-forwards it — writes to disk                                                                                                                     |
+| `audit`          | the first code-atlas audit of a clone with no score yet: records `.code-atlas/baseline.json` — writes to disk                                                                                                                |
+| `install`        | installs a cross-project tool, in Claude Code, on the machine or in a clone — writes to disk                                                                                                                                 |
 
 The split: **Zeus says where and in what state**, Claude Code **opens the conversations**. The
 session of the parent folder is the orchestrator; to work in a repository it opens a session on
@@ -288,6 +297,11 @@ fast-forward. Never a merge, a rebase or a stash:
 
 Untracked files do not stand in the way: git itself refuses the fast-forward if they were about to
 be overwritten.
+
+A clone that is not on its default branch shows « Revenir sur main » under its branch: a fetch,
+`git switch` to the branch GitHub names as default (or `origin/HEAD` until GitHub has said), then the
+same fast-forward. It is only offered on a clone with nothing uncommitted, untracked files included,
+and the branch it leaves keeps its commits.
 
 Clones are fetched over SSH when GitHub knows a key on the machine, over HTTPS otherwise — git
 then borrows the login of `gh`. It is a fact of the machine: it is observed, and written in no
@@ -318,7 +332,7 @@ The page can run `git clone` and `git fetch`: it obeys only itself.
 pnpm install
 pnpm dev --root ..     # API on :4900 with reload, page on :4901
 pnpm check             # lint, types, tests, build
-pnpm readme:images     # regenerate docs/media from the invented fleet (needs Chrome)
+pnpm build && pnpm readme:images   # regenerate docs/media from the invented fleet (needs Chrome)
 ```
 
 The same skeleton as [claude-context-viewer](https://github.com/Vincweb/claude-context-viewer)

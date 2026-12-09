@@ -40,12 +40,12 @@ test('lists its tools, each with a schema, the writing ones marked as such', asy
   }
   assert.deepEqual(
     tools.map((tool) => tool.name),
-    ['fleet', 'repo', 'home', 'update', 'clone', 'install'],
+    ['fleet', 'repo', 'home', 'update', 'clone', 'switch_default', 'audit', 'install'],
   )
   assert.ok(tools.every((tool) => tool.inputSchema.type === 'object'))
   assert.deepEqual(
     tools.filter((tool) => !tool.annotations.readOnlyHint).map((tool) => tool.name),
-    ['update', 'clone', 'install'],
+    ['update', 'clone', 'switch_default', 'audit', 'install'],
   )
 })
 
@@ -138,6 +138,7 @@ const repo = (name: string, extra: Partial<RepoStatus> = {}): RepoStatus => ({
   workspace: 'Vincweb',
   group: null,
   atlas: null,
+  auditable: false,
   claudeMemory: null,
   ...extra,
 })
@@ -152,7 +153,12 @@ const status = (repos: RepoStatus[]): StatusPayload => ({
     folders: [''],
     cloneProtocol: 'ssh',
     statusCommand: 'zeus status --json',
-    claude: { connected: false, connectCommand: 'claude mcp add zeus' },
+    claude: {
+      connected: false,
+      scope: null,
+      declaredAbove: null,
+      connectCommand: 'claude mcp add zeus',
+    },
     terminal: false,
     version: '9.9.9',
   },

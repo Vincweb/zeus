@@ -85,7 +85,22 @@ export const NextSteps = ({
           <Card
             icon={<SparkIcon width="16" height="16" />}
             title="Claude ne voit pas encore cette flotte"
-            text="Avec le serveur MCP de Zeus, une session Claude Code ouverte dans ce dossier connaît les repos, le chemin de chaque clone, lequel est en retard ou en cours de modification. Lance cette commande dans le dossier parent :"
+            text={
+              <>
+                Avec le serveur MCP de Zeus, une session Claude Code ouverte dans{' '}
+                <span className="font-mono">{home.label}</span> connaît les repos, le chemin de
+                chaque clone, lequel est en retard ou en cours de modification.{' '}
+                {home.claude.declaredAbove !== null && (
+                  <>
+                    Le <span className="font-mono">.mcp.json</span> de{' '}
+                    <span className="font-mono">{home.claude.declaredAbove}</span> le déclare déjà,
+                    mais Claude Code ne lit que celui du dossier où la session s’ouvre.{' '}
+                  </>
+                )}
+                Cette commande le déclare dans <span className="font-mono">{home.label}</span> même
+                :
+              </>
+            }
           >
             <Command command={home.claude.connectCommand} />
           </Card>
