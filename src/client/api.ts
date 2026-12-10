@@ -13,6 +13,8 @@ import type {
   StatusPayload,
   ToolVersionsPayload,
 } from '../shared/types'
+import { currentT } from './i18n'
+import { serverText } from './i18n/server'
 
 /** What the server says went wrong, when it is the one answering. */
 const errorIn = (payload: unknown) =>
@@ -26,7 +28,10 @@ const request = async <T>(url: string, init?: RequestInit): Promise<T> => {
     headers: { accept: 'application/json', ...init?.headers },
   })
   const payload: unknown = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(errorIn(payload) ?? `la requête a échoué (${response.status})`)
+  if (!response.ok) {
+    const said = errorIn(payload)
+    throw new Error(said ? serverText(said) : currentT().api.failed(response.status))
+  }
   return payload as T
 }
 

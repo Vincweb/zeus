@@ -348,7 +348,7 @@ export type ClaudeLink = {
    * does not read. Said with `~`, when there is one and nothing else connects the root.
    */
   declaredAbove: string | null
-  /** The command that declares it, from the root itself: `cd` into it comes first. */
+  /** The command that declares it for every session (`-s user`): typed anywhere, no file left. */
   connectCommand: string
 }
 

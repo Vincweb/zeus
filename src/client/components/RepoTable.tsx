@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import { atlasProjectUrl } from '../../shared/routes'
 import type { ActionResult, CiState, RepoStatus, Workspace } from '../../shared/types'
 import { ago, plural } from '../format'
-import { groupRepos, needsUpdate, noUpdateBecause } from '../model'
+import { ROOT_GROUP, UNCLONED_GROUP, groupRepos, needsUpdate, noUpdateBecause } from '../model'
+import { useT } from '../i18n'
+import { serverText } from '../i18n/server'
 import {
   ArrowDownIcon,
   ArrowUpRightIcon,
@@ -17,54 +19,39 @@ import {
   type Tone,
 } from './ui'
 
-const SYNC: Record<RepoStatus['sync'], { label: string; tone: Tone; title: string }> = {
-  'not-cloned': {
-    label: 'Pas cloné',
-    tone: 'neutral',
-    title: 'Ce repo n’a pas de clone sous le dossier parent.',
-  },
-  'up-to-date': { label: 'À jour', tone: 'ok', title: 'Le clone a tout ce que GitHub a.' },
-  behind: { label: 'En retard', tone: 'warn', title: 'GitHub a des commits que ce clone n’a pas.' },
-  ahead: {
-    label: 'À pousser',
-    tone: 'info',
-    title: 'Ce clone a des commits qui ne sont pas sur GitHub.',
-  },
-  diverged: {
-    label: 'Divergé',
-    tone: 'danger',
-    title: 'Le clone et GitHub ont chacun des commits que l’autre n’a pas.',
-  },
-  'no-upstream': {
-    label: 'Sans amont',
-    tone: 'neutral',
-    title: 'La branche courante ne suit aucune branche distante.',
-  },
+const SYNC_TONE: Record<RepoStatus['sync'], Tone> = {
+  'not-cloned': 'neutral',
+  'up-to-date': 'ok',
+  behind: 'warn',
+  ahead: 'info',
+  diverged: 'danger',
+  'no-upstream': 'neutral',
 }
 
-const CI: Record<CiState, { label: string; dot: string } | null> = {
-  success: { label: 'CI verte', dot: 'bg-ok' },
-  failure: { label: 'CI en échec', dot: 'bg-danger' },
-  pending: { label: 'CI en cours', dot: 'bg-warn' },
+const CI_DOT: Record<CiState, string | null> = {
+  success: 'bg-ok',
+  failure: 'bg-danger',
+  pending: 'bg-warn',
   none: null,
 }
 
 const SyncCell = ({ repo }: { repo: RepoStatus }) => {
-  const sync = SYNC[repo.sync]
+  const t = useT()
+  const sync = t.repoTable.sync[repo.sync]
   const local = repo.local
   const counts = [
-    local?.behind ? `${local.behind} en retard` : null,
-    local?.ahead ? `${local.ahead} en avance` : null,
+    local?.behind ? t.repoTable.behindBy(local.behind) : null,
+    local?.ahead ? t.repoTable.aheadBy(local.ahead) : null,
   ].filter(Boolean)
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <Badge tone={sync.tone} title={sync.title}>
+      <Badge tone={SYNC_TONE[repo.sync]} title={sync.title}>
         {sync.label}
         {counts.length > 0 && <span className="font-normal opacity-80">· {counts.join(', ')}</span>}
       </Badge>
       {local !== null && local.dirtyFiles > 0 && (
-        <Badge tone="accent" title="Fichiers modifiés ou nouveaux, pas encore commités.">
-          {plural(local.dirtyFiles, 'modif', 'modifs')}
+        <Badge tone="accent" title={t.repoTable.dirtyTitle}>
+          {plural(local.dirtyFiles, t.repoTable.change, t.repoTable.changesMany)}
         </Badge>
       )}
     </div>
@@ -73,15 +60,17 @@ const SyncCell = ({ repo }: { repo: RepoStatus }) => {
 
 /** What GitHub says of a repository — or that it has not said yet, for one still being read. */
 const GitHubCell = ({ repo }: { repo: RepoStatus }) => {
+  const t = useT()
   const { remote } = repo
   if (!remote.detailed) {
     return remote.isArchived ? (
       <span className="text-faint">—</span>
     ) : (
-      <span className="skeleton block h-3 w-16" title="Lecture de la CI et des PR en cours…" />
+      <span className="skeleton block h-3 w-16" title={t.repoTable.readingCi} />
     )
   }
-  const ci = CI[remote.ci]
+  const dot = CI_DOT[remote.ci]
+  const ci = remote.ci === 'none' || dot === null ? null : { dot, label: t.repoTable.ci[remote.ci] }
   return (
     <div className="flex flex-col gap-0.5 text-[12px] text-muted">
       {ci && (
@@ -97,7 +86,7 @@ const GitHubCell = ({ repo }: { repo: RepoStatus }) => {
           rel="noreferrer"
           className="hover:underline"
         >
-          {plural(remote.openPullRequests, 'PR ouverte', 'PR ouvertes')}
+          {plural(remote.openPullRequests, t.repoTable.openPr, t.repoTable.openPrsMany)}
         </a>
       )}
       {remote.openIssues > 0 && (
@@ -107,7 +96,7 @@ const GitHubCell = ({ repo }: { repo: RepoStatus }) => {
           rel="noreferrer"
           className="hover:underline"
         >
-          {plural(remote.openIssues, 'issue', 'issues')}
+          {plural(remote.openIssues, t.repoTable.issue, t.repoTable.issuesMany)}
         </a>
       )}
       {!ci && remote.openPullRequests === 0 && remote.openIssues === 0 && (
@@ -136,17 +125,11 @@ const AtlasCell = ({
   busy: boolean
   onAudit: () => void
 }) => {
+  const t = useT()
   if (auditable && !atlas?.score) {
     return (
-      <Button
-        disabled={busy}
-        onClick={onAudit}
-        title={
-          'Jamais audité : lance code-atlas --update-baseline --skip-commands dans ce clone.\n' +
-          'Il enregistre le score dans .code-atlas/baseline.json, un fichier à commiter. Les règles statiques seulement : ni lint ni tests.'
-        }
-      >
-        Auditer
+      <Button disabled={busy} onClick={onAudit} title={t.repoTable.auditTitle}>
+        {t.repoTable.audit}
       </Button>
     )
   }
@@ -157,22 +140,22 @@ const AtlasCell = ({
   if (score) {
     const tone = score.overall >= 90 ? 'ok' : score.overall >= 70 ? 'warn' : 'danger'
     const families = score.families.map((family) => `${family.family} ${family.score}`).join(' · ')
-    const when = score.savedAt ? new Date(score.savedAt).toLocaleDateString('fr') : null
+    const when = score.savedAt ? new Date(score.savedAt).toLocaleDateString(t.locale) : null
     shown = <Badge tone={tone}>{score.overall}</Badge>
-    said = `Score de la référence code-atlas${when ? ` enregistrée le ${when}` : ''}${families ? ` — ${families}` : ''}`
+    said = t.repoTable.scoreOf(when, families)
   } else {
-    shown = <span className="text-[12px] text-faint">en place</span>
-    said = 'code-atlas est en place ici, sans score enregistré'
+    shown = <span className="text-[12px] text-faint">{t.repoTable.inPlace}</span>
+    said = t.repoTable.inPlaceTitle
   }
   if (!href) {
-    return <span title={`${said}\nLance code-atlas pour ouvrir ce projet d’un clic.`}>{shown}</span>
+    return <span title={`${said}\n${t.repoTable.runToOpen}`}>{shown}</span>
   }
   return (
     <a
       href={href}
       target="_blank"
       rel="noreferrer"
-      title={`Ouvrir ce projet dans code-atlas\n${said}`}
+      title={`${t.repoTable.openInAtlas}\n${said}`}
       className="group inline-flex items-center gap-1 text-accent"
     >
       {shown}
@@ -181,38 +164,20 @@ const AtlasCell = ({
   )
 }
 
-/** claude-context-viewer's words for each kind of problem, in French; an unknown one shows as is. */
-const MEMORY_KINDS: Record<string, string> = {
-  'broken-link': 'liens cassés',
-  orphan: 'hors de l’index',
-  'dead-index': 'lignes d’index sans fichier',
-  'index-cut': 'index trop long',
-  'no-frontmatter': 'sans frontmatter',
-  'no-name': 'sans name:',
-  'name-not-slug': 'name: qui n’est pas un slug',
-  'name-off-filename': 'name: différent du nom de fichier',
-  'no-description': 'sans description:',
-  'type-at-root': 'type: mal placé',
-  'no-type': 'sans type',
-  'unknown-type': 'type inconnu',
-}
-
 /**
  * What claude-context-viewer finds wrong in the Claude Code memory of a clone — shown only when it
  * finds something. Its detail is the tool's: the badge says where to look.
  */
 const MemoryBadge = ({ memory, path }: { memory: RepoStatus['claudeMemory']; path: string }) => {
+  const t = useT()
   if (!memory || memory.issues === 0) return null
   const kinds = Object.entries(memory.kinds)
-    .map(([kind, count]) => `${count} ${MEMORY_KINDS[kind] ?? kind}`)
+    .map(([kind, count]) => `${count} ${t.repoTable.memoryKinds[kind] ?? kind}`)
     .join(' · ')
   return (
     <div className="mt-1">
-      <Badge
-        tone="warn"
-        title={`La mémoire Claude Code de ce clone, d’après claude-context-viewer${kinds ? ` : ${kinds}` : ''}\nLe détail : claude-context-viewer memory ${path}`}
-      >
-        Mémoire : {plural(memory.issues, 'problème', 'problèmes')}
+      <Badge tone="warn" title={t.repoTable.memoryTitle(kinds, path)}>
+        {t.repoTable.memory(plural(memory.issues, t.repoTable.problem, t.repoTable.problemsMany))}
       </Badge>
     </div>
   )
@@ -244,6 +209,7 @@ const Row = ({
   onDefaultBranch: (repo: RepoStatus) => void
   onAudit: (repo: RepoStatus) => void
 }) => {
+  const t = useT()
   const { remote, local } = repo
   // Off the default branch — or on no branch at all — when GitHub has said which one it is.
   const offDefault =
@@ -263,14 +229,12 @@ const Row = ({
             {remote.name}
           </a>
           {remote.isPrivate && (
-            <span title="Repo privé" className="text-faint">
+            <span title={t.repoTable.private} className="text-faint">
               <LockIcon width="12" height="12" />
             </span>
           )}
-          {remote.isArchived && <Badge>Archivé</Badge>}
-          {account !== null && (
-            <Badge title="Le compte GitHub qui possède ce repo">{account}</Badge>
-          )}
+          {remote.isArchived && <Badge>{t.repoTable.archived}</Badge>}
+          {account !== null && <Badge title={t.repoTable.ownerTitle}>{account}</Badge>}
           <Language name={remote.language} />
         </div>
         {remote.description && (
@@ -288,7 +252,7 @@ const Row = ({
             <div className="font-mono text-[12px] text-text">{local.relativePath}</div>
             <div className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11.5px] text-muted">
               <BranchIcon width="12" height="12" />
-              {local.branch ?? 'HEAD détachée'}
+              {local.branch ?? t.repoTable.detached}
             </div>
             {offDefault && (
               <div className="mt-1">
@@ -297,12 +261,14 @@ const Row = ({
                   onClick={() => onDefaultBranch(repo)}
                   title={
                     local.dirtyFiles > 0
-                      ? `Indisponible : ${plural(local.dirtyFiles, 'fichier modifié ou nouveau', 'fichiers modifiés ou nouveaux')} — à commiter ou ranger d’abord`
-                      : `git fetch, git switch ${remote.defaultBranch}, puis avance rapide s’il est en retard. La branche quittée garde ses commits.`
+                      ? t.repoTable.switchBlocked(
+                          plural(local.dirtyFiles, t.repoTable.file, t.repoTable.filesMany),
+                        )
+                      : t.repoTable.switchTitle(remote.defaultBranch)
                   }
                 >
                   <BranchIcon width="12" height="12" />
-                  Revenir sur {remote.defaultBranch}
+                  {t.repoTable.backTo(remote.defaultBranch)}
                 </Button>
               </div>
             )}
@@ -323,7 +289,7 @@ const Row = ({
             )}
           >
             {result.ok && <CheckIcon width="12" height="12" className="mt-0.5 shrink-0" />}
-            {result.message}
+            {serverText(result.message)}
           </div>
         )}
       </td>
@@ -353,17 +319,17 @@ const Row = ({
             onClick={() => onUpdate(repo)}
             title={
               needsUpdate(repo)
-                ? 'git fetch, puis avance rapide si rien ne s’y oppose. Jamais de merge.'
-                : `Rien à mettre à jour : ${noUpdateBecause(repo)}`
+                ? t.repoTable.updateTitle
+                : t.repoTable.nothingToUpdate(noUpdateBecause(repo))
             }
           >
             {!busy && <ArrowDownIcon />}
-            Mettre à jour
+            {t.repoTable.update}
           </Button>
         ) : (
           <Button busy={busy} onClick={() => onClone(repo)}>
             {!busy && <DownloadIcon />}
-            Cloner
+            {t.repoTable.clone}
           </Button>
         )}
       </td>
@@ -394,10 +360,11 @@ export const RepoTable = ({
   onDefaultBranch: (repo: RepoStatus) => void
   onAudit: (repo: RepoStatus) => void
 }) => {
+  const t = useT()
   if (repos.length === 0) {
     return (
       <div className="rounded-xl border border-line bg-panel px-4 py-10 text-center text-muted shadow-card">
-        Aucun repo ne correspond.
+        {t.repoTable.noMatch}
       </div>
     )
   }
@@ -415,19 +382,19 @@ export const RepoTable = ({
       >
         <thead>
           <tr className="text-[11px] font-semibold tracking-wide text-faint uppercase">
-            <th className="py-2.5 pr-3 pl-4 font-semibold">Repo</th>
-            <th className="px-3 py-2.5 font-semibold">Clone</th>
-            <th className="px-3 py-2.5 font-semibold">État</th>
-            <th className="px-3 py-2.5 font-semibold">GitHub</th>
+            <th className="py-2.5 pr-3 pl-4 font-semibold">{t.repoTable.colRepo}</th>
+            <th className="px-3 py-2.5 font-semibold">{t.repoTable.colClone}</th>
+            <th className="px-3 py-2.5 font-semibold">{t.repoTable.colState}</th>
+            <th className="px-3 py-2.5 font-semibold">{t.repoTable.colGitHub}</th>
             {atlasColumn && (
               <th
                 className="px-3 py-2.5 font-semibold whitespace-nowrap"
-                title="Le score que code-atlas a enregistré dans le repo : sa référence, pas une mesure du jour"
+                title={t.repoTable.atlasColTitle}
               >
                 code-atlas
               </th>
             )}
-            <th className="px-3 py-2.5 font-semibold">Dernier commit</th>
+            <th className="px-3 py-2.5 font-semibold">{t.repoTable.colLastCommit}</th>
             <th className="py-2.5 pr-4 pl-3" />
           </tr>
         </thead>
@@ -439,7 +406,11 @@ export const RepoTable = ({
                 scope="colgroup"
                 className="px-4 py-1.5 text-[12px] font-semibold text-muted"
               >
-                {group.name}
+                {group.name === ROOT_GROUP
+                  ? t.model.rootGroup
+                  : group.name === UNCLONED_GROUP
+                    ? t.model.unclonedGroup
+                    : group.name}
                 <span className="ml-1.5 font-normal text-faint">{group.repos.length}</span>
               </th>
             </tr>

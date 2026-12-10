@@ -16,7 +16,7 @@ test('says a release is newer only when it comes later, not when it merely diffe
   assert.ok(isNewer('1.4.0-beta.10', '1.4.0-beta.2'))
   // What is not a version tells nothing.
   assert.ok(!isNewer('latest', '1.4.0'))
-  assert.ok(!isNewer('1.5.0', 'installé'))
+  assert.ok(!isNewer('1.5.0', 'installed'))
 })
 
 test('reads a plugin’s version off its marketplace catalog, and only a plain folder besides', () => {

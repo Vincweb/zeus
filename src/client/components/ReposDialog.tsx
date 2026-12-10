@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Workspace } from '../../shared/types'
 import { plural } from '../format'
 import { Button, SearchIcon } from './ui'
+import { useT } from '../i18n'
 
 /**
  * Which repositories of an account this root follows. Every one by default, those to come
@@ -21,6 +22,7 @@ export const ReposDialog = ({
   onCancel: () => void
   onSave: (repos: string[]) => void
 }) => {
+  const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   const [followed, setFollowed] = useState<ReadonlySet<string>>(
     () => new Set(account.followedRepos ?? account.repoNames),
@@ -57,21 +59,16 @@ export const ReposDialog = ({
         }}
         className="p-5"
       >
-        <h2 className="text-[15px] font-semibold">Repos suivis de {account.login}</h2>
-        <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
-          Tout coché, Zeus suit le compte entier, repos à venir compris. Sinon, seulement ceux que
-          tu coches : les autres sortent du tableau, des actions et des réponses à Claude.
-        </p>
+        <h2 className="text-[15px] font-semibold">{t.reposDialog.title(account.login)}</h2>
+        <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{t.reposDialog.intro}</p>
 
         {account.repoNames.length === 0 ? (
-          <p className="mt-4 text-[12.5px] text-muted">
-            GitHub n’a rien listé pour {account.login}.
-          </p>
+          <p className="mt-4 text-[12.5px] text-muted">{t.reposDialog.nothing(account.login)}</p>
         ) : (
           <>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <label className="relative block min-w-0 flex-1">
-                <span className="sr-only">Chercher un repo</span>
+                <span className="sr-only">{t.reposDialog.search}</span>
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-faint" />
                 <input
                   type="search"
@@ -81,17 +78,22 @@ export const ReposDialog = ({
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') event.preventDefault()
                   }}
-                  placeholder="Chercher un repo…"
+                  placeholder={t.reposDialog.searchPlaceholder}
                   className="h-8 w-full rounded-md border border-line bg-panel pr-2 pl-8 text-[12.5px] text-text placeholder:text-faint"
                 />
               </label>
-              <Button onClick={() => setFollowed(new Set(account.repoNames))}>Tout cocher</Button>
-              <Button onClick={() => setFollowed(new Set())}>Tout décocher</Button>
+              <Button onClick={() => setFollowed(new Set(account.repoNames))}>
+                {t.reposDialog.checkAll}
+              </Button>
+              <Button onClick={() => setFollowed(new Set())}>{t.reposDialog.uncheckAll}</Button>
             </div>
             <p className="mt-2 text-[12px] text-muted" role="status">
               {count === account.repoNames.length
-                ? `Tous suivis : ${plural(count, 'repo', 'repos')}`
-                : `${count} suivi${count > 1 ? 's' : ''} sur ${plural(account.repoNames.length, 'repo', 'repos')}`}
+                ? t.reposDialog.allFollowed(plural(count, t.dashboard.repo, t.dashboard.reposMany))
+                : t.reposDialog.someFollowed(
+                    count,
+                    plural(account.repoNames.length, t.dashboard.repo, t.dashboard.reposMany),
+                  )}
             </p>
             <ul className="m-0 mt-2 max-h-[min(50vh,360px)] list-none overflow-y-auto rounded-lg border border-line p-1">
               {shown.map((name) => (
@@ -108,16 +110,11 @@ export const ReposDialog = ({
                 </li>
               ))}
               {shown.length === 0 && (
-                <li className="px-2.5 py-1.5 text-[12.5px] text-muted">
-                  Aucun repo ne correspond.
-                </li>
+                <li className="px-2.5 py-1.5 text-[12.5px] text-muted">{t.reposDialog.noMatch}</li>
               )}
             </ul>
             {count === 0 && (
-              <p className="mt-2 text-[12px] text-muted">
-                Coche au moins un repo. Pour ne rien suivre de {account.login}, décoche le compte
-                dans « Comptes suivis ».
-              </p>
+              <p className="mt-2 text-[12px] text-muted">{t.reposDialog.checkOne(account.login)}</p>
             )}
           </>
         )}
@@ -128,9 +125,9 @@ export const ReposDialog = ({
           </p>
         )}
         <div className="mt-5 flex justify-end gap-2">
-          <Button onClick={onCancel}>Annuler</Button>
+          <Button onClick={onCancel}>{t.common.cancel}</Button>
           <Button variant="primary" type="submit" busy={saving} disabled={count === 0}>
-            Enregistrer
+            {t.reposDialog.save}
           </Button>
         </div>
       </form>

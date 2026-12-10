@@ -96,17 +96,17 @@ export const auditRepo = async (
   tool: ToolConfig,
 ): Promise<{ ok: boolean; message: string }> => {
   const local = repo.local
-  if (!local) return { ok: false, message: 'pas encore cloné' }
+  if (!local) return { ok: false, message: 'not cloned yet' }
   if (readAtlasScore(local.path) !== null) {
-    return { ok: false, message: 'code-atlas a déjà enregistré un score ici' }
+    return { ok: false, message: 'code-atlas has already recorded a score here' }
   }
   if (!isNpmProject(local.path)) {
-    return { ok: false, message: 'pas de package.json : code-atlas audite un projet TypeScript' }
+    return { ok: false, message: 'no package.json: code-atlas audits a TypeScript project' }
   }
   const words = atlasCommand(tool, local.path)
-  if (!words) return { ok: false, message: `${tool.name} ne se lance pas d’ici` }
+  if (!words) return { ok: false, message: `${tool.name} cannot be run from here` }
   const [command, ...args] = words
-  if (command === undefined) return { ok: false, message: `${tool.name} ne se lance pas d’ici` }
+  if (command === undefined) return { ok: false, message: `${tool.name} cannot be run from here` }
   const ran = await exec(command, [...args, '--update-baseline', '--skip-commands'], {
     cwd: local.path,
     timeoutMs: 600_000,
@@ -115,11 +115,11 @@ export const auditRepo = async (
   if (score !== null) {
     return {
       ok: true,
-      message: `score ${score.overall}/100 enregistré — .code-atlas/baseline.json est à commiter`,
+      message: `score ${score.overall}/100 recorded — .code-atlas/baseline.json is to commit`,
     }
   }
   return {
     ok: false,
-    message: ran.ok ? 'code-atlas n’a pas enregistré de score' : `audit refusé : ${reasonOf(ran)}`,
+    message: ran.ok ? 'code-atlas recorded no score' : `audit refused: ${reasonOf(ran)}`,
   }
 }

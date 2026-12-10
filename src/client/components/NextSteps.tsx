@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { HomeInfo, RepoStatus, Workspace } from '../../shared/types'
-import { plural } from '../format'
+import { useT } from '../i18n'
 import { Button, Command, DownloadIcon, SparkIcon } from './ui'
 
 const Card = ({
@@ -45,37 +45,30 @@ export const NextSteps = ({
   busy: boolean
   onCloneAll: () => void
 }) => {
+  const t = useT()
   const unconnected = !home.claude.connected
   if (missing.length === 0 && !unconnected) return null
 
   return (
     <section aria-labelledby="next-title">
       <h2 id="next-title" className="text-[11px] font-semibold tracking-wide text-faint uppercase">
-        À faire ici
+        {t.nextSteps.title}
       </h2>
       <div className="mt-2 grid gap-2.5 md:grid-cols-2">
         {missing.length > 0 && (
           <Card
             icon={<DownloadIcon width="16" height="16" />}
-            title={`${plural(missing.length, 'repo', 'repos')} pas encore ${missing.length > 1 ? 'clonés' : 'cloné'}`}
+            title={t.nextSteps.notCloned(missing.length)}
             text={
-              account ? (
-                <>
-                  Chacun irait dans{' '}
-                  <span className="font-mono">
-                    {home.name}/{account.folder}/
-                  </span>
-                  , le dossier du compte {account.login} : la même organisation que sur GitHub.
-                </>
-              ) : (
-                'Sur plusieurs comptes. Choisis un compte dans les onglets pour cloner ce qui lui manque, ou clone un repo à la fois depuis sa ligne.'
-              )
+              account
+                ? t.nextSteps.wouldGo(`${home.name}/${account.folder}/`, account.login)
+                : t.nextSteps.severalAccounts
             }
           >
             {account && (
               <Button variant="primary" busy={busy} onClick={onCloneAll}>
                 {!busy && <DownloadIcon />}
-                Tout cloner…
+                {t.nextSteps.cloneAll}
               </Button>
             )}
           </Card>
@@ -84,23 +77,8 @@ export const NextSteps = ({
         {unconnected && (
           <Card
             icon={<SparkIcon width="16" height="16" />}
-            title="Claude ne voit pas encore cette flotte"
-            text={
-              <>
-                Avec le serveur MCP de Zeus, une session Claude Code ouverte dans{' '}
-                <span className="font-mono">{home.label}</span> connaît les repos, le chemin de
-                chaque clone, lequel est en retard ou en cours de modification.{' '}
-                {home.claude.declaredAbove !== null && (
-                  <>
-                    Le <span className="font-mono">.mcp.json</span> de{' '}
-                    <span className="font-mono">{home.claude.declaredAbove}</span> le déclare déjà,
-                    mais Claude Code ne lit que celui du dossier où la session s’ouvre.{' '}
-                  </>
-                )}
-                Cette commande le déclare dans <span className="font-mono">{home.label}</span> même
-                :
-              </>
-            }
+            title={t.nextSteps.claudeTitle}
+            text={t.nextSteps.claudeText(home.label, home.claude.declaredAbove)}
           >
             <Command command={home.claude.connectCommand} />
           </Card>

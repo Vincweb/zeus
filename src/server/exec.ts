@@ -65,12 +65,12 @@ export const exec = (
 
 /** The last line a failed command printed, which is where git and gh put the reason. */
 export const reasonOf = (result: ExecResult) => {
-  if (result.timedOut) return 'délai dépassé'
+  if (result.timedOut) return 'timed out'
   const lines = (result.stderr || result.stdout).trim().split('\n')
   const last = lines[lines.length - 1]?.trim()
   if (last) return last
   // No exit code and not a word: the program never started, which means it is not installed.
-  return result.code === null ? 'commande introuvable' : `code de sortie ${result.code}`
+  return result.code === null ? 'command not found' : `exit code ${result.code}`
 }
 
 /** The first line instead, for a tool that opens with the point and goes on with alternatives. */

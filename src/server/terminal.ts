@@ -32,8 +32,8 @@ export const terminalArgs = (dir: string, words: string[]) => [
 /** What went wrong, in words: macOS refusing to let Zeus drive Terminal is error -1743. */
 export const terminalFailure = (result: ExecResult) =>
   /-1743/.test(result.stderr)
-    ? 'macOS ne laisse pas Zeus piloter Terminal : autorise-le dans Réglages Système › Confidentialité et sécurité › Automatisation'
-    : `Terminal ne s'est pas ouvert : ${result.stderr.trim() || (result.timedOut ? 'délai dépassé' : 'raison inconnue')}`
+    ? 'macOS does not let Zeus drive Terminal: allow it in System Settings › Privacy & Security › Automation'
+    : `Terminal did not open: ${result.stderr.trim() || (result.timedOut ? 'timed out' : 'unknown reason')}`
 
 /**
  * Opens a Terminal window in `dir` and runs `words` there, in the user's own shell, where they

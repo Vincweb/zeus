@@ -1,4 +1,5 @@
 import type { Counts, Filter } from '../model'
+import { useT } from '../i18n'
 import { cx } from './ui'
 
 type Tile = { filter: Filter; label: string; value: string; hint: string; alert: boolean }
@@ -13,47 +14,48 @@ export const Summary = ({
   filter: Filter
   onFilter: (filter: Filter) => void
 }) => {
+  const t = useT()
   const tiles: Tile[] = [
     {
       filter: 'all',
-      label: 'Repos suivis',
+      label: t.summary.all,
       value: String(counts.all),
-      hint: `${counts.cloned} clonés sur cette machine`,
+      hint: t.summary.cloned(counts.cloned),
       alert: false,
     },
     {
       filter: 'to-clone',
-      label: 'À cloner',
+      label: t.summary.toClone,
       value: String(counts['to-clone']),
-      hint: 'sur GitHub, pas en local',
+      hint: t.summary.toCloneHint,
       alert: false,
     },
     {
       filter: 'behind',
-      label: 'En retard',
+      label: t.summary.behind,
       value: String(counts.behind),
-      hint: 'GitHub a des commits en plus',
+      hint: t.summary.behindHint,
       alert: counts.behind > 0,
     },
     {
       filter: 'dirty',
-      label: 'Modifs en cours',
+      label: t.summary.dirty,
       value: String(counts.dirty),
-      hint: 'fichiers non commités',
+      hint: t.summary.dirtyHint,
       alert: counts.dirty > 0,
     },
     {
       filter: 'ahead',
-      label: 'À pousser',
+      label: t.summary.ahead,
       value: String(counts.ahead),
-      hint: 'commits locaux non poussés',
+      hint: t.summary.aheadHint,
       alert: counts.ahead > 0,
     },
     {
       filter: 'ci',
-      label: 'CI en échec',
+      label: t.summary.ci,
       value: String(counts.ci),
-      hint: 'sur la branche principale',
+      hint: t.summary.ciHint,
       alert: counts.ci > 0,
     },
   ]

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ZeusVersion } from '../../shared/types'
 import { CloseIcon, Command } from './ui'
+import { useT, type Strings } from '../i18n'
 
 /** The notes of one release, on GitHub. */
 export const releaseNotes = (version: string) =>
@@ -27,18 +28,11 @@ const rememberSetAside = (version: string) => {
 }
 
 /** What to do around the command, by the way this Zeus runs. */
-const STEPS_BY_VIA = {
-  npm: {
-    before: 'Installe la nouvelle version :',
-    after: 'Puis arrête ce Zeus (Ctrl+C dans le terminal où il tourne) et relance-le.',
-  },
-  npx: {
-    before:
-      'Arrête ce Zeus (Ctrl+C dans le terminal où il tourne), puis relance-le en demandant la dernière version :',
-    after: null,
-  },
-  unknown: { before: 'Mets Zeus à jour comme tu l’as installé, puis relance-le.', after: null },
-}
+const stepsByVia = (t: Strings) => ({
+  npm: { before: t.zeusUpdate.npmBefore, after: t.zeusUpdate.npmAfter as string | null },
+  npx: { before: t.zeusUpdate.npxBefore, after: null },
+  unknown: { before: t.zeusUpdate.unknownBefore, after: null },
+})
 
 /**
  * A later Zeus is published on npm: which one, and how to take it. Zeus never replaces itself — the
@@ -46,29 +40,30 @@ const STEPS_BY_VIA = {
  * once Zeus is started again. Closed, it stays away until the next release.
  */
 export const ZeusUpdate = ({ zeus }: { zeus: ZeusVersion | null }) => {
+  const t = useT()
   const [closedFor, setClosedFor] = useState(readSetAside)
   if (!zeus?.outdated || closedFor === zeus.latest) return null
-  const steps = STEPS_BY_VIA[zeus.upgrade?.via ?? 'unknown']
+  const steps = stepsByVia(t)[zeus.upgrade?.via ?? 'unknown']
   const close = () => {
     rememberSetAside(zeus.latest)
     setClosedFor(zeus.latest)
   }
   return (
     <section
-      aria-label="Nouvelle version de Zeus"
+      aria-label={t.zeusUpdate.label}
       className="mt-4 flex items-start gap-3 rounded-xl border border-info/40 bg-info-soft px-4 py-3 text-[12.5px]"
     >
       <div className="min-w-0 flex-1">
         <p className="text-text">
-          <span className="font-semibold">Zeus {zeus.latest} est sorti</span> — cette page tourne
-          sur {zeus.installed}.{' '}
+          <span className="font-semibold">{t.zeusUpdate.released(zeus.latest)}</span>
+          {t.zeusUpdate.runsOn(zeus.installed)}{' '}
           <a
             href={releaseNotes(zeus.latest)}
             target="_blank"
             rel="noreferrer"
             className="text-info hover:underline"
           >
-            Voir les nouveautés
+            {t.zeusUpdate.notes}
           </a>
         </p>
         <p className="mt-1 text-muted">{steps.before}</p>
@@ -78,8 +73,8 @@ export const ZeusUpdate = ({ zeus }: { zeus: ZeusVersion | null }) => {
       <button
         type="button"
         onClick={close}
-        title="Masquer jusqu’à la prochaine version"
-        aria-label="Masquer jusqu’à la prochaine version"
+        title={t.zeusUpdate.hide}
+        aria-label={t.zeusUpdate.hide}
         className="-mt-0.5 -mr-1.5 grid size-6 shrink-0 place-content-center rounded-md text-muted hover:bg-line-soft hover:text-text"
       >
         <CloseIcon width="12" height="12" />

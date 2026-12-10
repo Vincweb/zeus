@@ -77,11 +77,11 @@ test('reads what a config adds: accounts left out, a folder renamed, tools on to
 })
 
 test('refuses a folder that is not a root, a broken config, a folder name that climbs', () => {
-  assert.throws(() => loadHome(os.tmpdir()), /n'est pas un dossier Zeus/)
+  assert.throws(() => loadHome(os.tmpdir()), /is not a Zeus folder/)
   const broken = homeWith()
   fs.writeFileSync(path.join(broken, '.zeus', 'config.json'), '{ not json')
   assert.throws(() => loadHome(broken), ConfigError)
-  assert.throws(() => loadHome(homeWith({ folders: { Vincweb: '../ailleurs' } })), /nom de dossier/)
+  assert.throws(() => loadHome(homeWith({ folders: { Vincweb: '../ailleurs' } })), /folder name/)
   assert.throws(() => loadHome(homeWith({ tools: [{ id: 'x' }] })), ConfigError)
 })
 
@@ -114,7 +114,7 @@ test('offers the launch root, the roots right under here, and the ones the page 
   assert.deepEqual([...byName.keys()].sort(), ['Disparu', 'Projets', path.basename(launch)].sort())
   assert.equal(byName.get(path.basename(launch))?.isLaunch, true)
   assert.equal(byName.get('Projets')?.error, null)
-  assert.match(byName.get('Disparu')?.error ?? '', /n'est pas un dossier Zeus/)
+  assert.match(byName.get('Disparu')?.error ?? '', /is not a Zeus folder/)
 })
 
 test('opens the root of a typed path, wherever beneath it the path points', () => {
@@ -137,7 +137,7 @@ test('follows every repository of an account, unless the config names the ones i
   assert.deepEqual(loadHome(homeWith()).config.followedRepos, {})
   assert.throws(
     () => loadHome(homeWith({ followedRepos: { vol7: ['../ailleurs'] } })),
-    /n'est pas un nom de repo/,
+    /is not a repository name/,
   )
 })
 

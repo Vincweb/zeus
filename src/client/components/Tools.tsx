@@ -3,6 +3,8 @@ import type { JournalEntry, ToolStatus, ToolVersion } from '../../shared/types'
 import { runTool } from '../api'
 import { plural } from '../format'
 import { InstallDialog } from './InstallDialog'
+import { currentT, useT } from '../i18n'
+import { serverText } from '../i18n/server'
 import {
   Badge,
   Button,
@@ -17,37 +19,33 @@ import {
   type Tone,
 } from './ui'
 
-const SCOPES: Record<ToolStatus['scope'], string> = {
-  repo: 'Par projet',
-  machine: 'Sur la machine',
-  'claude-plugin': 'Plugin Claude Code',
-}
-
 const stateOf = (
   tool: ToolStatus,
   version: ToolVersion | undefined,
 ): { label: string; tone: Tone } | null => {
+  const t = currentT()
   // A project's tool: where it is in place shows in the list of repos; here, the machine.
   if (tool.scope === 'repo') {
     if (tool.global === null) return null
     return tool.global
-      ? { label: 'Installé sur la machine', tone: 'ok' }
-      : { label: 'Pas installé sur la machine', tone: 'neutral' }
+      ? { label: t.tools.onMachine, tone: 'ok' }
+      : { label: t.tools.notOnMachine, tone: 'neutral' }
   }
-  if (tool.installed === null) return { label: 'À la demande', tone: 'neutral' }
+  if (tool.installed === null) return { label: t.tools.onDemand, tone: 'neutral' }
   const installed = version?.installed ?? tool.version
   return tool.installed
-    ? { label: `Installé${installed ? ` · ${installed}` : ''}`, tone: 'ok' }
-    : { label: 'Pas installé', tone: 'warn' }
+    ? { label: t.tools.installed(installed ? serverText(installed) : null), tone: 'ok' }
+    : { label: t.tools.notInstalled, tone: 'warn' }
 }
 
 /** A tool's command, copied with one click on its icon. */
 const CopyCommand = ({ command }: { command: string }) => {
+  const t = useT()
   const [copied, setCopied] = useState(false)
   return (
     <Button
-      title={copied ? 'Commande copiée' : `Copier la commande : ${command}`}
-      aria-label={`Copier la commande : ${command}`}
+      title={copied ? t.tools.copied : t.tools.copy(command)}
+      aria-label={t.tools.copy(command)}
       onClick={() => {
         void navigator.clipboard.writeText(command).then(() => {
           setCopied(true)
@@ -93,13 +91,14 @@ const ToolCard = ({
   onShow: (id: number) => void
   onStop: (id: number) => void
 }) => {
+  const t = useT()
   const [where, setWhere] = useState(tool.runnable[0] ?? '')
   const [launching, setLaunching] = useState<'zeus' | 'terminal' | null>(null)
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
   const state = stateOf(tool, version)
   const perRepo = tool.scope === 'repo'
   const here = tool.runnable.includes(where) ? where : (tool.runnable[0] ?? '')
-  const place = perRepo ? ` dans ${names.get(here) ?? here}` : ''
+  const place = perRepo ? t.tools.inRepo(names.get(here) ?? here) : ''
 
   // Where it is installed: in a clone that depends on it, or on the machine.
   const ready = tool.launch !== null && (perRepo ? here !== '' : tool.installed === true)
@@ -115,14 +114,14 @@ const ToolCard = ({
   const canUpdate = version?.outdated === true && tool.updateCommands.length > 0
 
   const failed = (error: unknown) =>
-    setSaid({ ok: false, text: error instanceof Error ? error.message : 'la requête a échoué' })
+    setSaid({ ok: false, text: error instanceof Error ? error.message : t.tools.requestFailed })
   const launch = (target: 'zeus' | 'terminal') => {
     setLaunching(target)
     setSaid(null)
     void runTool(root, tool.id, perRepo ? here : null, target)
       .then((answer) => {
         if ('id' in answer) onStarted(answer.id)
-        else setSaid({ ok: true, text: 'Ouvert dans Terminal' })
+        else setSaid({ ok: true, text: t.tools.openedInTerminal })
       })
       .catch(failed)
       .finally(() => setLaunching(null))
@@ -143,29 +142,31 @@ const ToolCard = ({
         ) : (
           <span className="truncate text-[13.5px] font-semibold">{tool.name}</span>
         )}
-        <span className="ml-auto shrink-0 text-[11px] text-faint">{SCOPES[tool.scope]}</span>
+        <span className="ml-auto shrink-0 text-[11px] text-faint">
+          {t.tools.scopes[tool.scope]}
+        </span>
       </div>
       {tool.description && (
         <p
           className="mt-1 line-clamp-2 text-[12px] leading-snug text-muted"
-          title={tool.description}
+          title={serverText(tool.description)}
         >
-          {tool.description}
+          {serverText(tool.description)}
         </p>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         {state && <Badge tone={state.tone}>{state.label}</Badge>}
         {version?.latest &&
           (version.outdated ? (
-            <Badge tone="info" title={`Installé : ${version.installed ?? '?'}`}>
-              {version.latest} disponible
+            <Badge tone="info" title={t.tools.installedVersion(version.installed)}>
+              {t.tools.available(version.latest)}
             </Badge>
           ) : (
-            <Badge title={`Dernière version : ${version.latest}`}>à jour</Badge>
+            <Badge title={t.tools.latest(version.latest)}>{t.tools.upToDate}</Badge>
           ))}
         {run && (
           <Badge tone="info">
-            <Spinner className="size-3" /> En cours
+            <Spinner className="size-3" /> {t.tools.running}
           </Badge>
         )}
       </div>
@@ -173,7 +174,7 @@ const ToolCard = ({
       <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
         {run ? (
           <>
-            <Button onClick={() => onShow(run.id)}>Voir la sortie</Button>
+            <Button onClick={() => onShow(run.id)}>{t.tools.showOutput}</Button>
             {run.url && (
               <a
                 href={run.url}
@@ -181,16 +182,16 @@ const ToolCard = ({
                 rel="noreferrer"
                 className="inline-flex h-7 items-center rounded-md px-2 text-[12px] font-medium text-accent hover:underline"
               >
-                Ouvrir
+                {t.tools.open}
               </a>
             )}
-            <Button onClick={() => onStop(run.id)}>Arrêter</Button>
+            <Button onClick={() => onStop(run.id)}>{t.tools.stop}</Button>
           </>
         ) : (
           <>
             {canStart && perRepo && tool.runnable.length > 1 && (
               <select
-                aria-label={`Repo où lancer ${tool.name}`}
+                aria-label={t.tools.repoToRun(tool.name)}
                 value={here}
                 onChange={(event) => setWhere(event.target.value)}
                 className="h-7 max-w-[45%] rounded-md border border-line bg-panel px-1.5 text-[12px] text-text"
@@ -206,10 +207,10 @@ const ToolCard = ({
               <Button
                 busy={launching === 'zeus'}
                 onClick={() => launch('zeus')}
-                title={`Lance ${tool.launch ?? ''}${place} — ce qu’il écrit s’affiche dans le terminal de Zeus`}
+                title={t.tools.launchTitle(tool.launch ?? '', place)}
               >
                 {launching !== 'zeus' && <PlayIcon />}
-                Lancer
+                {t.tools.launch}
                 {perRepo && tool.runnable.length === 1 && (
                   <span className="text-faint">· {names.get(here) ?? here}</span>
                 )}
@@ -217,13 +218,13 @@ const ToolCard = ({
             )}
             {canUpdate && (
               <Button variant="primary" onClick={onUpdate}>
-                Mettre à jour…
+                {t.tools.update}
               </Button>
             )}
             {canInstall && (
               <Button onClick={onInstall}>
                 <DownloadIcon />
-                Installer…
+                {t.tools.install}
               </Button>
             )}
           </>
@@ -233,8 +234,8 @@ const ToolCard = ({
             <Button
               busy={launching === 'terminal'}
               onClick={() => launch('terminal')}
-              title={`Ouvrir dans Terminal${place} : ${tool.launch ?? ''}`}
-              aria-label={`Ouvrir ${tool.name} dans Terminal`}
+              title={t.tools.terminalTitle(place, tool.launch ?? '')}
+              aria-label={t.tools.terminalLabel(tool.name)}
             >
               {launching !== 'terminal' && <TerminalIcon />}
             </Button>
@@ -247,7 +248,7 @@ const ToolCard = ({
           role="status"
           className={cx('mt-1.5 text-[11.5px]', said.ok ? 'text-ok' : 'text-danger')}
         >
-          {said.text}
+          {serverText(said.text)}
         </p>
       )}
     </article>
@@ -282,6 +283,7 @@ export const Tools = ({
   onShow: (id: number) => void
   onStop: (id: number) => void
 }) => {
+  const t = useT()
   const [installing, setInstalling] = useState<{ tool: ToolStatus; update: boolean } | null>(null)
   // What the folded title says: a tool of the machine or of Claude Code that is missing, or late.
   const missing = tools.filter((tool) => tool.scope !== 'repo' && tool.installed === false).length
@@ -290,25 +292,18 @@ export const Tools = ({
     <section>
       <Fold
         id="tools-title"
-        title="Outils transverses"
+        title={t.tools.title}
         count={tools.length}
         note={
           <>
-            {missing > 0 && (
-              <Badge tone="warn">
-                {missing} pas installé{missing > 1 ? 's' : ''}
-              </Badge>
+            {missing > 0 && <Badge tone="warn">{t.tools.missing(missing)}</Badge>}
+            {late > 0 && (
+              <Badge tone="info">{plural(late, t.tools.updateOne, t.tools.updatesMany)}</Badge>
             )}
-            {late > 0 && <Badge tone="info">{plural(late, 'mise à jour', 'mises à jour')}</Badge>}
           </>
         }
       >
-        <p className="text-[12.5px] text-muted">
-          Ceux de Zeus, plus ceux que <span className="font-mono">.zeus/config.json</span> ajoute. «
-          Lancer » le démarre dans Zeus, et son terminal (en haut de page) montre ce qu’il écrit
-          {terminal ? ' ; l’icône de terminal l’ouvre plutôt dans Terminal' : ''}. Installer et
-          mettre à jour montrent d’abord ce qui sera lancé.
-        </p>
+        <p className="text-[12.5px] text-muted">{t.tools.intro(terminal)}</p>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {tools.map((tool) => (
             <ToolCard

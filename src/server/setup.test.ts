@@ -31,17 +31,17 @@ test('refuses what it should: twice, inside another root, a missing parent, a fi
   const root = tmp()
   const dir = path.join(root, 'a')
   createHome({ dir, hiddenOwners: [] })
-  assert.throws(() => createHome({ dir, hiddenOwners: [] }), /déjà un dossier Zeus/)
+  assert.throws(() => createHome({ dir, hiddenOwners: [] }), /already a Zeus folder/)
   assert.throws(
     () => createHome({ dir: path.join(dir, 'sous', 'projet'), hiddenOwners: [] }),
-    /déjà dans le dossier Zeus/,
+    /already inside the Zeus folder/,
   )
   assert.throws(
     () => createHome({ dir: path.join(root, 'deep', 'deeper'), hiddenOwners: [] }),
-    /n'existe pas/,
+    /does not exist/,
   )
   fs.writeFileSync(path.join(root, 'file'), '')
-  assert.throws(() => createHome({ dir: path.join(root, 'file'), hiddenOwners: [] }), /fichier/)
+  assert.throws(() => createHome({ dir: path.join(root, 'file'), hiddenOwners: [] }), /a file/)
   assert.throws(
     () => createHome({ dir: path.join(root, 'b'), hiddenOwners: ['not a login'] }),
     ConfigError,

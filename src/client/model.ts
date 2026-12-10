@@ -1,4 +1,5 @@
 import type { RepoDetail, RepoStatus, Workspace } from '../shared/types'
+import { currentT } from './i18n'
 
 /**
  * Whether « Mettre à jour » has something to bring: GitHub holds commits this clone lacks. A clone
@@ -9,12 +10,12 @@ export const needsUpdate = (repo: RepoStatus) => repo.local !== null && repo.syn
 /** Why « Mettre à jour » has nothing to do for a clone, in a few words. */
 export const noUpdateBecause = (repo: RepoStatus) =>
   repo.sync === 'diverged'
-    ? 'la branche a divergé de GitHub : à régler à la main'
+    ? currentT().model.diverged
     : repo.sync === 'ahead'
-      ? 'à jour avec GitHub — des commits locaux restent à pousser'
+      ? currentT().model.ahead
       : repo.sync === 'no-upstream'
-        ? 'la branche ne suit aucune branche distante'
-        : 'déjà à jour avec GitHub'
+        ? currentT().model.noUpstream
+        : currentT().model.upToDate
 
 /** How many repositories GitHub lists for an account that the root does not follow. */
 export const leftOutOf = (workspace: Workspace) => {
@@ -90,8 +91,9 @@ export const select = (repos: RepoStatus[], filter: Filter, search: string) => {
   })
 }
 
-export const ROOT_GROUP = 'À la racine'
-export const UNCLONED_GROUP = 'Pas encore clonés'
+/** Two groups that are not folders: named by the page in its language, never shown as is. */
+export const ROOT_GROUP = ':root'
+export const UNCLONED_GROUP = ':uncloned'
 
 export const groupOf = (repo: RepoStatus) =>
   repo.local === null ? UNCLONED_GROUP : (repo.group ?? ROOT_GROUP)
@@ -107,6 +109,6 @@ export const groupRepos = (repos: RepoStatus[]) => {
     .map(([name, members]) => ({ name, repos: members }))
     .sort((a, b) => {
       const rank = (name: string) => (name === UNCLONED_GROUP ? 1 : 0)
-      return rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, 'fr')
+      return rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, currentT().locale)
     })
 }

@@ -74,7 +74,7 @@ const PORT_ATTEMPTS = 10
  * so anything else is a request built by hand — and gets told so.
  */
 const rootOf = (asked: string | null) => {
-  if (!asked) throw new ConfigError('il manque le dossier parent dans la requête')
+  if (!asked) throw new ConfigError('the request names no parent folder')
   if (!path.isAbsolute(asked)) throw new ConfigError(`chemin relatif : ${asked}`)
   return path.resolve(asked)
 }
@@ -153,7 +153,7 @@ export const serveZeus = ({
     const listed = await accounts()
     const stranger = asked.find((login) => !listed.some((owner) => owner.login === login))
     if (stranger !== undefined) {
-      throw new Refusal(400, `${stranger} n'est pas un compte que ton gh connaît`)
+      throw new Refusal(400, `${stranger} is not an account your gh knows`)
     }
     return asked
   }
@@ -163,12 +163,12 @@ export const serveZeus = ({
    * could use is shut before the body is even read.
    */
   const bodyOf = async (request: http.IncomingMessage): Promise<Json> => {
-    if (request.method !== 'POST') throw new Refusal(405, 'cette route attend un POST')
+    if (request.method !== 'POST') throw new Refusal(405, 'this route expects a POST')
     if (!mayAct(request.headers, devWeb ? [new URL(devWeb).origin] : [])) {
-      throw new Refusal(403, 'une action ne se lance que depuis la page elle-même')
+      throw new Refusal(403, 'an action only runs from the page itself')
     }
     const body = asRecord(await readBody(request))
-    if (!body) throw new Refusal(400, 'le corps de la requête doit être un objet JSON')
+    if (!body) throw new Refusal(400, 'the request body must be a JSON object')
     return body
   }
 
@@ -183,9 +183,9 @@ export const serveZeus = ({
   ) => {
     const body = await bodyOf(request)
     const id = asString(body.id)
-    if (!id) throw new Refusal(400, 'il manque « id » dans la requête')
+    if (!id) throw new Refusal(400, 'the request has no "id"')
     const result = await run(await knownStatus(rootOf(asString(body.root))), id, body)
-    if (!result) throw new Refusal(404, `aucun repo suivi ne s'appelle ${id}`)
+    if (!result) throw new Refusal(404, `no followed repository is called ${id}`)
     return result
   }
 
@@ -216,7 +216,7 @@ export const serveZeus = ({
           const repo = current.repos.find((candidate) => candidate.id === id)
           return repo
             ? journal.track(
-                `Clone de ${repo.id}`,
+                `Clone of ${repo.id}`,
                 null,
                 () => cloneRepo(current, repo, asString(body.folder)),
                 (result) => result,
@@ -228,7 +228,7 @@ export const serveZeus = ({
           const repo = current.repos.find((candidate) => candidate.id === id)
           return repo
             ? journal.track(
-                `Mise à jour de ${repo.id}`,
+                `Update of ${repo.id}`,
                 repo.local?.relativePath ?? null,
                 () => updateRepo(repo),
                 (result) => result,
@@ -242,7 +242,7 @@ export const serveZeus = ({
           const repo = current.repos.find((candidate) => candidate.id === id)
           return repo
             ? journal.track(
-                `Retour de ${repo.id} sur sa branche par défaut`,
+                `${repo.id} back on its default branch`,
                 repo.local?.relativePath ?? null,
                 () => switchRepoToDefault(repo),
                 (result) => result,
@@ -258,9 +258,9 @@ export const serveZeus = ({
           if (!repo) return null
           const root = rootOf(asString(body.root))
           const tool = toolsOf(loadHome(root)).find((candidate) => candidate.id === CODE_ATLAS)
-          if (!tool) throw new Refusal(404, 'code-atlas n’est pas un outil de ce dossier')
+          if (!tool) throw new Refusal(404, 'code-atlas is not a tool of this folder')
           const outcome = await journal.track(
-            `Audit code-atlas de ${repo.id}`,
+            `code-atlas audit of ${repo.id}`,
             repo.local?.relativePath ?? null,
             () => auditRepo(repo, tool),
             (done) => done,
@@ -282,15 +282,15 @@ export const serveZeus = ({
         const tool = toolsOf(loadHome(root)).find(
           (candidate) => candidate.id === asString(body.tool),
         )
-        if (!tool) throw new Refusal(404, `aucun outil ne s'appelle ${asString(body.tool) ?? ''}`)
+        if (!tool) throw new Refusal(404, `no tool is called ${asString(body.tool) ?? ''}`)
         const repoId = asString(body.repo)
         const repo = repoId
           ? (await knownStatus(root)).repos.find((candidate) => candidate.id === repoId)
           : undefined
-        if (repoId && !repo) throw new Refusal(404, `aucun repo suivi ne s'appelle ${repoId}`)
+        if (repoId && !repo) throw new Refusal(404, `no followed repository is called ${repoId}`)
         const update = body.update === true
         const result = await journal.track(
-          `${update ? 'Mise à jour' : 'Installation'} de ${tool.name}`,
+          `${update ? 'Update' : 'Installation'} of ${tool.name}`,
           repo?.local?.relativePath ?? null,
           () =>
             installTool(tool, {
@@ -315,24 +315,21 @@ export const serveZeus = ({
         // In Zeus by default: the server starts it and the page shows what it prints.
         const inTerminal = body.where === 'terminal'
         if (inTerminal && !canOpenTerminal()) {
-          throw new Refusal(
-            501,
-            'ouvrir un terminal d’un clic ne marche que sur macOS pour l’instant',
-          )
+          throw new Refusal(501, 'opening a terminal in one click only works on macOS for now')
         }
         const tool = toolsOf(loadHome(root)).find(
           (candidate) => candidate.id === asString(body.tool),
         )
-        if (!tool) throw new Refusal(404, `aucun outil ne s'appelle ${asString(body.tool) ?? ''}`)
+        if (!tool) throw new Refusal(404, `no tool is called ${asString(body.tool) ?? ''}`)
         const words = launchOf(tool)
         if (!words) {
           throw new Refusal(
             400,
             tool.scope === 'claude-plugin'
-              ? `${tool.name} est un plugin : il tourne dans Claude Code`
+              ? `${tool.name} is a plugin: it runs inside Claude Code`
               : tool.install?.kind === 'claude-code'
-                ? 'Claude Code est invité, jamais lancé : « Piloter avec Claude » ouvre une session'
-                : `${tool.name} ne se lance pas d’un clic : sa commande est à copier`,
+                ? 'Claude Code is invited, never launched: "Drive with Claude" opens a session'
+                : `${tool.name} does not run in one click: its command is to copy`,
           )
         }
         const current = await knownStatus(root)
@@ -343,7 +340,7 @@ export const serveZeus = ({
           const repoId = asString(body.repo)
           const repo = current.repos.find((candidate) => candidate.id === repoId)
           if (!repo?.local || !standing?.runnable.includes(repo.id)) {
-            throw new Refusal(400, `choisis un repo cloné où ${tool.name} est installé`)
+            throw new Refusal(400, `pick a cloned repository where ${tool.name} is installed`)
           }
           const dependency = tool.detect?.dependency
           const here = launchInClone(
@@ -351,12 +348,15 @@ export const serveZeus = ({
             dependency !== undefined && dependsOn(repo.local.path, dependency),
           )
           if (!here)
-            throw new Refusal(400, `${tool.name} n’est installé ni dans ce repo ni sur la machine`)
+            throw new Refusal(
+              400,
+              `${tool.name} is installed neither in this repository nor on the machine`,
+            )
           words.splice(0, words.length, ...here)
           dir = repo.local.path
           where = repo.local.relativePath
         } else if (standing?.installed !== true) {
-          throw new Refusal(400, `${tool.name} n’est pas installé sur cette machine`)
+          throw new Refusal(400, `${tool.name} is not installed on this machine`)
         }
         if (!inTerminal) {
           return journal.start({
@@ -370,10 +370,7 @@ export const serveZeus = ({
         try {
           await openTerminal(dir, words)
         } catch (error) {
-          throw new Refusal(
-            502,
-            error instanceof Error ? error.message : 'Terminal ne s’est pas ouvert',
-          )
+          throw new Refusal(502, error instanceof Error ? error.message : 'Terminal did not open')
         }
         return { opened: true, command: words.join(' ') }
       }
@@ -386,14 +383,14 @@ export const serveZeus = ({
           Number(url.searchParams.get('id')),
           Number(url.searchParams.get('from') ?? 0) || 0,
         )
-        if (!lines) throw new Refusal(404, 'cette entrée du journal n’existe plus')
+        if (!lines) throw new Refusal(404, 'this log entry no longer exists')
         return lines
       }
       // Stopping names an entry of the journal, never a process.
       case '/api/journal/stop': {
         const body = await bodyOf(request)
         if (!journal.stop(Number(body.id))) {
-          throw new Refusal(404, 'rien ne tourne sous ce numéro')
+          throw new Refusal(404, 'nothing runs under this number')
         }
         return { stopping: true }
       }
@@ -402,7 +399,7 @@ export const serveZeus = ({
         const body = await bodyOf(request)
         const closed = journal.dismiss(body.id === 'finished' ? 'finished' : Number(body.id))
         if (closed === 0 && body.id !== 'finished') {
-          throw new Refusal(400, 'seule une entrée terminée se ferme : arrête-la d’abord')
+          throw new Refusal(400, 'only a finished entry closes: stop it first')
         }
         return { closed }
       }
@@ -441,22 +438,22 @@ export const serveZeus = ({
         const home = loadHome(root)
         const [login = ''] = await knownLogins([asString(body.login) ?? ''])
         if (home.config.hiddenOwners.includes(login.toLowerCase())) {
-          throw new Refusal(400, `${login} n'est pas suivi dans ce dossier`)
+          throw new Refusal(400, `${login} is not followed in this folder`)
         }
         const { listed, error } = await listOwnerRepos(login, GITHUB_GOOD_FOR_MS)
         if (listed.length === 0 && error) {
-          throw new Refusal(502, `GitHub n'a pas listé les repos de ${login} : ${error}`)
+          throw new Refusal(502, `GitHub did not list the repositories of ${login}: ${error}`)
         }
         const names = new Map(listed.map(({ repo }) => [repo.name.toLowerCase(), repo.name]))
         const asked = loginsOf(body.repos)
         const stranger = asked.find((name) => !names.has(name.toLowerCase()))
         if (stranger !== undefined) {
-          throw new Refusal(400, `${stranger} n'est pas un repo de ${login}`)
+          throw new Refusal(400, `${stranger} is not a repository of ${login}`)
         }
         if (asked.length === 0) {
           throw new Refusal(
             400,
-            `coche au moins un repo — pour ne rien suivre de ${login}, décoche le compte`,
+            `check at least one repository — to follow nothing of ${login}, uncheck the account`,
           )
         }
         const kept = new Set(asked.map((name) => name.toLowerCase()))
@@ -497,8 +494,8 @@ export const serveZeus = ({
         try {
           await openUrl(claudeLink(prompt, root))
         } catch (error) {
-          const reason = error instanceof Error ? error.message : 'erreur inconnue'
-          throw new Refusal(502, `l'application Claude ne s'est pas ouverte : ${reason}`)
+          const reason = error instanceof Error ? error.message : 'unknown error'
+          throw new Refusal(502, `the Claude app did not open: ${reason}`)
         }
         return { opened: true }
       }
@@ -513,13 +510,13 @@ export const serveZeus = ({
 
     if (!isAllowedHost(request.headers.host, host)) {
       response.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' })
-      response.end('Ce serveur ne répond qu’à localhost.\n')
+      response.end('This server only answers localhost.\n')
       return
     }
 
     if (url.pathname.startsWith('/api/')) {
       if (isForeign(request.headers)) {
-        json(response, { error: 'cette API ne répond qu’à sa propre page' }, 403)
+        json(response, { error: 'this API only answers its own page' }, 403)
         return
       }
       json(response, await api(request, url))
@@ -552,7 +549,7 @@ export const serveZeus = ({
           ? [error.status, error.message]
           : error instanceof ConfigError
             ? [400, error.message]
-            : [500, 'erreur interne du serveur']
+            : [500, 'internal server error']
       if (code === 500)
         journal.log(
           error instanceof Error ? (error.stack ?? error.message) : String(error),
@@ -573,7 +570,7 @@ export const serveZeus = ({
     }
     console.error(
       error.code === 'EADDRINUSE'
-        ? `✗ le port ${port + attempt} est déjà pris — passe --port <n>`
+        ? `✗ port ${port + attempt} is already taken — pass --port <n>`
         : `✗ ${error.message}`,
     )
     process.exit(1)
@@ -582,7 +579,7 @@ export const serveZeus = ({
     const api = pageUrl(host, port + attempt)
     // Started in a root, or anywhere beneath one, the page opens on it; elsewhere, on the welcome page.
     const page = `${devWeb ?? api}${launchRoot ? fleetPath(launchRoot) : '/'}`
-    journal.log(devWeb ? `zeus : API sur ${api}, page sur ${page}` : `zeus : ${page}`)
+    journal.log(devWeb ? `zeus: API on ${api}, page on ${page}` : `zeus : ${page}`)
     if (!built && !devWeb) journal.log(MISSING_CLIENT, 'error')
     if (open) openInBrowser(page)
   })

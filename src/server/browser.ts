@@ -56,6 +56,6 @@ export const openUrl = (url: string) =>
     child.on('exit', (code) => {
       clearTimeout(settled)
       if (code === 0) resolve()
-      else reject(new Error(`aucune application n'a pris le lien (code ${code ?? 'inconnu'})`))
+      else reject(new Error(`no application took the link (code ${code ?? 'unknown'})`))
     })
   })

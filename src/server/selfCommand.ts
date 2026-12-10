@@ -1,4 +1,3 @@
-import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -47,19 +46,8 @@ export const selfCommand = () => commandAt(cliFile())
 export const statusCommandFor = (root: string) => `${selfCommand()} status --root ${quote(root)}`
 
 /**
- * Declares this Zeus as an MCP server of the project Claude Code is started in — the root.
- * `-s project` writes `.mcp.json` there, so a session opened on the root gets the tools.
+ * Declares this Zeus as an MCP server of every Claude Code session (`-s user`, in
+ * `~/.claude.json`): typed anywhere, it leaves no file in the root. A session opened on the root or
+ * in a clone beneath it finds the fleet by walking up to `.zeus/`; elsewhere, the tools take `root`.
  */
-export const connectCommand = (root: string, home = os.homedir()) =>
-  `cd ${shortPath(root, home)} && claude mcp add -s project zeus -- ${selfCommand()} mcp`
-
-/**
- * A folder as one would type it: `~/…` under the home folder — the `~` left out of the quotes, for
- * the shell to expand — and its absolute path, quoted, anywhere else.
- */
-export const shortPath = (dir: string, home: string) => {
-  const rest = home ? path.relative(home, dir) : ''
-  if (home && rest === '') return '~'
-  if (!home || rest.startsWith('..') || path.isAbsolute(rest)) return quote(dir)
-  return `~/${quote(rest)}`
-}
+export const connectCommand = () => `claude mcp add -s user zeus -- ${selfCommand()} mcp`

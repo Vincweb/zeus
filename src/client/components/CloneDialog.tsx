@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HomeInfo, RepoStatus, Workspace } from '../../shared/types'
 import { Button, DownloadIcon } from './ui'
+import { useT } from '../i18n'
 
 /**
  * Where a new clone goes. By default the folder of the account that owns the repository — GitHub's
@@ -20,6 +21,7 @@ export const CloneDialog = ({
   onCancel: () => void
   onConfirm: (folder: string) => void
 }) => {
+  const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   const account = accounts.find((candidate) => candidate.login === repo.workspace)
   const [folder, setFolder] = useState(account?.folder ?? repo.workspace)
@@ -27,7 +29,7 @@ export const CloneDialog = ({
     ...new Set([...accounts.map((candidate) => candidate.folder), ...home.folders]),
   ]
     .filter((candidate) => candidate !== '')
-    .sort((a, b) => a.localeCompare(b, 'fr'))
+    .sort((a, b) => a.localeCompare(b, t.locale))
   const clean = folder.split('/').filter(Boolean).join('/')
 
   useEffect(() => {
@@ -49,20 +51,17 @@ export const CloneDialog = ({
         }}
         className="p-5"
       >
-        <h2 className="text-[15px] font-semibold">Cloner {repo.remote.name}</h2>
-        <p className="mt-1 text-[12.5px] text-muted">
-          Depuis GitHub, sous <span className="font-mono">{home.name}/</span>. Par défaut dans le
-          dossier de son compte, comme sur GitHub.
-        </p>
+        <h2 className="text-[15px] font-semibold">{t.cloneDialog.title(repo.remote.name)}</h2>
+        <p className="mt-1 text-[12.5px] text-muted">{t.cloneDialog.intro(home.name)}</p>
         <label className="mt-4 block text-[12px] font-medium text-muted" htmlFor="clone-folder">
-          Dossier de destination, sous {home.name}/
+          {t.cloneDialog.folder(home.name)}
         </label>
         <input
           id="clone-folder"
           list="clone-folders"
           value={folder}
           onChange={(event) => setFolder(event.target.value)}
-          placeholder="(racine)"
+          placeholder={t.cloneDialog.rootPlaceholder}
           spellCheck={false}
           autoComplete="off"
           className="mt-1 h-8 w-full rounded-md border border-line bg-panel px-2 font-mono text-[12.5px] text-text placeholder:text-faint"
@@ -72,18 +71,16 @@ export const CloneDialog = ({
             <option key={candidate} value={candidate} />
           ))}
         </datalist>
-        <p className="mt-1.5 text-[12px] text-faint">
-          Vide pour la racine. Un dossier qui n’existe pas encore est créé.
-        </p>
+        <p className="mt-1.5 text-[12px] text-faint">{t.cloneDialog.folderHelp}</p>
         <p className="mt-2 font-mono text-[12px] text-muted">
           → {home.name}/{clean === '' ? '' : `${clean}/`}
           {repo.remote.name}
         </p>
         <div className="mt-5 flex justify-end gap-2">
-          <Button onClick={onCancel}>Annuler</Button>
+          <Button onClick={onCancel}>{t.common.cancel}</Button>
           <Button variant="primary" type="submit">
             <DownloadIcon />
-            Cloner
+            {t.cloneDialog.clone}
           </Button>
         </div>
       </form>

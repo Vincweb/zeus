@@ -20,7 +20,7 @@ const claudeHome = () => process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir()
 export const pluginVersion = (plugin: string) => {
   const installed = readJson(path.join(claudeHome(), 'plugins', 'installed_plugins.json'))
   const entry = asArray(at(installed, 'plugins', plugin))[0]
-  return entry === undefined ? null : (asString(at(entry, 'version')) ?? 'installé')
+  return entry === undefined ? null : (asString(at(entry, 'version')) ?? 'installed')
 }
 
 export const dependsOn = (dir: string, dependency: string) => {

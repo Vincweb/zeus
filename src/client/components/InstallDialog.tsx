@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { InstallResult, ToolStatus, ToolVersion } from '../../shared/types'
 import { installTool } from '../api'
+import { currentT, useT } from '../i18n'
+import { serverText } from '../i18n/server'
 import { Button, CheckIcon, Command, CrossIcon, DownloadIcon, cx } from './ui'
 
 /** What an installation did, command by command, with what each one said when it failed. */
@@ -12,7 +14,7 @@ const Outcome = ({ result }: { result: InstallResult }) => (
       result.ok ? 'bg-ok-soft text-ok' : 'bg-danger-soft text-danger',
     )}
   >
-    <div className="font-medium">{result.message}</div>
+    <div className="font-medium">{serverText(result.message)}</div>
     {result.steps.map((step) => (
       <div key={step.command} className="mt-1.5">
         <div className="flex items-start gap-1.5 font-mono text-[11.5px]">
@@ -36,7 +38,7 @@ const failure = (tool: string, repo: string | null, error: unknown): InstallResu
   repo,
   ok: false,
   steps: [],
-  message: error instanceof Error ? error.message : 'la requête a échoué',
+  message: error instanceof Error ? error.message : currentT().common.requestFailed,
 })
 
 /**
@@ -63,6 +65,7 @@ export const InstallDialog = ({
   /** Something was installed or updated: what is in place has to be read again. */
   onDone: () => void
 }) => {
+  const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<InstallResult | null>(null)
@@ -102,7 +105,7 @@ export const InstallDialog = ({
     >
       <div className="p-5">
         <h2 className="text-[15px] font-semibold">
-          {update ? 'Mettre à jour' : 'Installer'} {tool.name}
+          {update ? t.installDialog.update : t.installDialog.install} {tool.name}
         </h2>
         {update && version?.latest ? (
           <p className="mt-1 text-[12.5px] text-muted">
@@ -111,16 +114,16 @@ export const InstallDialog = ({
           </p>
         ) : (
           tool.description && (
-            <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{tool.description}</p>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
+              {serverText(tool.description)}
+            </p>
           )
         )}
 
         {commands.length === 0 ? (
           tool.installHint && (
             <>
-              <p className="mt-4 text-[12.5px] text-muted">
-                Zeus ne l’installe pas d’un clic : voici sa commande, à lancer toi-même.
-              </p>
+              <p className="mt-4 text-[12.5px] text-muted">{t.installDialog.byHand}</p>
               <Command command={tool.installHint} />
             </>
           )
@@ -128,7 +131,9 @@ export const InstallDialog = ({
           <>
             {perRepo && (
               <label className="mt-4 block">
-                <span className="text-[11.5px] font-medium text-faint">Dans quel repo</span>
+                <span className="text-[11.5px] font-medium text-faint">
+                  {t.installDialog.whichRepo}
+                </span>
                 <select
                   value={repo}
                   disabled={busy || done}
@@ -143,7 +148,9 @@ export const InstallDialog = ({
                 </select>
               </label>
             )}
-            <div className="mt-4 text-[11.5px] font-medium text-faint">Ce que Zeus va lancer</div>
+            <div className="mt-4 text-[11.5px] font-medium text-faint">
+              {t.installDialog.willRun}
+            </div>
             <div className="mt-1 rounded-md bg-line-soft px-2.5 py-2">
               {commands.map((command) => (
                 <code key={command} className="block font-mono text-[11.5px] break-all text-text">
@@ -153,10 +160,10 @@ export const InstallDialog = ({
             </div>
             <p className="mt-2 text-[11.5px] leading-relaxed text-faint">
               {perRepo
-                ? 'Ajouté au repo choisi, comme dépendance de développement — pas pour toute la machine. Avec le gestionnaire de ce repo (bun, pnpm, yarn ou npm, selon son lockfile) ; il doit être propre, et l’ajout reste à commiter là-bas.'
+                ? t.installDialog.perRepo
                 : tool.install?.kind === 'claude-plugin'
-                  ? 'Redémarre Claude Code ensuite pour charger le plugin.'
-                  : 'Pour toute la machine.'}
+                  ? t.installDialog.plugin
+                  : t.installDialog.machine}
             </p>
           </>
         )}
@@ -165,12 +172,12 @@ export const InstallDialog = ({
 
         <div className="mt-5 flex justify-end gap-2">
           <Button onClick={onClose} disabled={busy}>
-            {done || !runnable ? 'Fermer' : 'Annuler'}
+            {done || !runnable ? t.common.close : t.common.cancel}
           </Button>
           {runnable && !done && (
             <Button variant="primary" busy={busy} onClick={run}>
               {!busy && <DownloadIcon />}
-              {update ? 'Mettre à jour' : 'Installer'}
+              {update ? t.installDialog.update : t.installDialog.install}
             </Button>
           )}
         </div>

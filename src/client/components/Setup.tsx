@@ -5,6 +5,8 @@ import { WELCOME_PATH, fleetPath } from '../../shared/routes'
 import { createHome, fetchHomes, fetchMachine, fetchOwners, fetchTarget } from '../api'
 import { plural } from '../format'
 import { navigate } from '../router'
+import { currentT, useT } from '../i18n'
+import { serverText } from '../i18n/server'
 import {
   Badge,
   BoltIcon,
@@ -20,7 +22,7 @@ import {
 } from './ui'
 
 const messageOf = (reason: unknown) =>
-  reason instanceof Error ? reason.message : 'la requête a échoué'
+  reason instanceof Error ? reason.message : currentT().setup.requestFailed
 
 /** One numbered stage of the set-up, with what it has to say and whether it is settled. */
 const Step = ({
@@ -91,68 +93,62 @@ const installHint = (platform: string, tool: 'git' | 'gh') =>
   platform === 'darwin'
     ? `brew install ${tool}`
     : tool === 'gh'
-      ? 'voir https://cli.github.com pour ton système'
-      : 'voir https://git-scm.com/downloads pour ton système'
+      ? currentT().setup.seeGh
+      : currentT().setup.seeGit
 
-const Machine = ({ machine }: { machine: MachineCheck }) => (
-  <ul className="m-0 list-none divide-y divide-line-soft p-0">
-    <Check
-      ok={machine.git.ok}
-      label="git"
-      detail={machine.git.ok ? `version ${machine.git.version ?? 'inconnue'}` : 'introuvable'}
-    >
-      <Command command={installHint(machine.platform, 'git')} />
-    </Check>
-    <Check
-      ok={machine.gh.ok}
-      label="GitHub CLI (gh)"
-      detail={
-        machine.gh.ok
-          ? `version ${machine.gh.version ?? 'inconnue'}`
-          : 'introuvable — Zeus lit GitHub à travers lui'
-      }
-    >
-      <Command command={installHint(machine.platform, 'gh')} />
-    </Check>
-    <Check
-      ok={machine.login !== null}
-      label="Compte GitHub"
-      detail={
-        machine.login !== null
-          ? `connecté en tant que ${machine.login}`
-          : machine.gh.ok
-            ? 'pas connecté'
-            : 'à vérifier une fois gh installé'
-      }
-    >
-      {machine.gh.ok && (
-        <>
-          <p className="text-[12.5px] text-muted">
-            Lance cette commande dans un terminal, réponds à ses questions, puis reviens vérifier.
-            Zeus ne te connecte pas lui-même : il ne voit jamais ton mot de passe ni ton jeton.
-          </p>
-          <Command command="gh auth login" />
-          {machine.loginError && (
-            <p className="mt-1.5 text-[11.5px] text-faint">
-              Ce que dit gh : <span className="font-mono">{machine.loginError}</span>
-            </p>
-          )}
-        </>
-      )}
-    </Check>
-    <li className="flex flex-wrap items-center gap-x-2.5 gap-y-1 py-2">
-      <span className="grid size-5 shrink-0 place-content-center rounded-full bg-info-soft text-info">
-        <DownloadIcon width="11" height="11" />
-      </span>
-      <span className="text-[13px] font-medium">Clones</span>
-      <span className="text-[12.5px] text-muted">
-        {machine.ssh
-          ? 'en SSH : ta clé est reconnue par GitHub'
-          : 'en HTTPS, avec la connexion de gh : aucune clé SSH reconnue par GitHub ici'}
-      </span>
-    </li>
-  </ul>
-)
+const Machine = ({ machine }: { machine: MachineCheck }) => {
+  const t = useT()
+  return (
+    <ul className="m-0 list-none divide-y divide-line-soft p-0">
+      <Check
+        ok={machine.git.ok}
+        label="git"
+        detail={machine.git.ok ? t.setup.version(machine.git.version) : t.setup.notFound}
+      >
+        <Command command={installHint(machine.platform, 'git')} />
+      </Check>
+      <Check
+        ok={machine.gh.ok}
+        label="GitHub CLI (gh)"
+        detail={machine.gh.ok ? t.setup.version(machine.gh.version) : t.setup.ghNotFound}
+      >
+        <Command command={installHint(machine.platform, 'gh')} />
+      </Check>
+      <Check
+        ok={machine.login !== null}
+        label={t.setup.account}
+        detail={
+          machine.login !== null
+            ? t.setup.signedInAs(machine.login)
+            : machine.gh.ok
+              ? t.setup.notSignedIn
+              : t.setup.checkOnceGh
+        }
+      >
+        {machine.gh.ok && (
+          <>
+            <p className="text-[12.5px] text-muted">{t.setup.loginHelp}</p>
+            <Command command="gh auth login" />
+            {machine.loginError && (
+              <p className="mt-1.5 text-[11.5px] text-faint">
+                {t.setup.ghSays} <span className="font-mono">{machine.loginError}</span>
+              </p>
+            )}
+          </>
+        )}
+      </Check>
+      <li className="flex flex-wrap items-center gap-x-2.5 gap-y-1 py-2">
+        <span className="grid size-5 shrink-0 place-content-center rounded-full bg-info-soft text-info">
+          <DownloadIcon width="11" height="11" />
+        </span>
+        <span className="text-[13px] font-medium">{t.setup.clones}</span>
+        <span className="text-[12.5px] text-muted">
+          {machine.ssh ? t.setup.ssh : t.setup.https}
+        </span>
+      </li>
+    </ul>
+  )
+}
 
 /**
  * Setting Zeus up, on a machine that may never have seen it. There is one thing to choose — the
@@ -160,6 +156,7 @@ const Machine = ({ machine }: { machine: MachineCheck }) => (
  * repositories from GitHub, the clones from a scan. Nothing is created before the last button.
  */
 export const Setup = ({ dir: asked }: { dir: string }) => {
+  const t = useT()
   const queryClient = useQueryClient()
   const machine = useQuery({ queryKey: ['machine'], queryFn: fetchMachine })
   const ready = machine.data?.git.ok === true && machine.data.login !== null
@@ -212,33 +209,27 @@ export const Setup = ({ dir: asked }: { dir: string }) => {
       <header className="flex items-center gap-3 py-5">
         <Link
           to={WELCOME_PATH}
-          aria-label="Accueil"
+          aria-label={t.setup.home}
           className="grid size-8 place-content-center rounded-lg bg-text text-accent-fill"
         >
           <BoltIcon width="18" height="18" />
         </Link>
         <span className="text-[16px] font-semibold tracking-tight">Zeus</span>
         <Link to={WELCOME_PATH} className="ml-auto text-[12.5px] text-accent hover:underline">
-          Retour à l’accueil
+          {t.setup.back}
         </Link>
       </header>
 
       <div className="pt-4 pb-6">
-        <h1 className="text-[28px] leading-tight font-semibold tracking-tight">
-          Choisir le dossier de tes projets
-        </h1>
-        <p className="mt-2 max-w-[62ch] text-[14px] leading-relaxed text-muted">
-          Zeus ne demande qu’une chose : le dossier parent où vivent — ou vivront — tes clones. Tes
-          comptes viennent de <span className="font-mono">gh</span>, tes repos de GitHub : il n’y a
-          rien à lister ni à classer. Rien n’est créé avant le dernier bouton.
-        </p>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-tight">{t.setup.title}</h1>
+        <p className="mt-2 max-w-[62ch] text-[14px] leading-relaxed text-muted">{t.setup.intro}</p>
       </div>
 
       <div className="flex flex-col gap-3">
-        <Step index={1} title="Cette machine" done={ready}>
+        <Step index={1} title={t.setup.machineStep} done={ready}>
           {machine.isPending ? (
             <div className="flex items-center gap-2 text-muted">
-              <Spinner /> Vérification de git, de gh et de ta connexion…
+              <Spinner /> {t.setup.checking}
             </div>
           ) : machine.isError ? (
             <p role="alert" className="text-[13px] text-danger">
@@ -253,7 +244,7 @@ export const Setup = ({ dir: asked }: { dir: string }) => {
                 onClick={() => void machine.refetch()}
               >
                 {!machine.isFetching && <RefreshIcon />}
-                Revérifier
+                {t.setup.recheck}
               </Button>
             </>
           )}
@@ -261,80 +252,70 @@ export const Setup = ({ dir: asked }: { dir: string }) => {
 
         <Step
           index={2}
-          title="Le dossier parent"
+          title={t.setup.folderStep}
           done={ready && place !== undefined && !taken}
           muted={!ready}
         >
           <label htmlFor="setup-dir" className="text-[12px] font-medium text-muted">
-            Là où sont tes projets — les clones existants y sont retrouvés, les nouveaux y iront
+            {t.setup.folderLabel}
           </label>
           <input
             id="setup-dir"
             value={dir}
             onChange={(event) => setDir(event.target.value)}
-            placeholder="~/Projets"
+            placeholder={t.setup.folderPlaceholder}
             spellCheck={false}
             autoComplete="off"
             className="mt-1 h-8 w-full rounded-md border border-line bg-panel px-2.5 font-mono text-[12.5px] text-text placeholder:text-faint"
           />
           <p className="mt-1.5 text-[12.5px] break-words text-muted" aria-live="polite">
             {place === undefined ? (
-              'Le dossier où Zeus a été lancé est proposé par défaut.'
+              t.setup.folderDefault
             ) : place.isHome ? (
               <>
-                Zeus suit déjà ce dossier.{' '}
+                {t.setup.alreadyFollowed}{' '}
                 <Link to={fleetPath(place.dir)} className="font-medium text-accent hover:underline">
-                  L’ouvrir
+                  {t.setup.openIt}
                 </Link>
               </>
             ) : place.insideHome !== null ? (
               <>
-                Ce dossier est déjà dans une flotte que Zeus suit.{' '}
+                {t.setup.insideFleet}{' '}
                 <Link
                   to={fleetPath(place.insideHome)}
                   className="font-medium text-accent hover:underline"
                 >
-                  Ouvrir celle-ci
+                  {t.setup.openThat}
                 </Link>
               </>
             ) : !place.exists ? (
-              <>
-                <span className="font-mono">{place.label}</span> n’existe pas encore : il sera créé.
-              </>
+              t.setup.willCreate(place.label)
             ) : place.clones > 0 ? (
-              <>
-                {plural(place.clones, 'dossier git trouvé', 'dossiers git trouvés')} sous{' '}
-                <span className="font-mono">{place.label}</span>. Rien n’est déplacé : Zeus y ajoute
-                seulement un dossier <span className="font-mono">.zeus/</span>.
-              </>
+              t.setup.found(
+                plural(place.clones, t.setup.gitFound, t.setup.gitFoundMany),
+                place.label,
+              )
             ) : (
-              <>
-                Aucun dossier git sous <span className="font-mono">{place.label}</span> pour
-                l’instant : tes repos seront à cloner. Zeus y ajoute seulement un dossier{' '}
-                <span className="font-mono">.zeus/</span>.
-              </>
+              t.setup.empty(place.label)
             )}
           </p>
         </Step>
 
-        <Step index={3} title="Tes comptes" done={ready && list.length > 0} muted={!ready}>
+        <Step index={3} title={t.setup.accountsStep} done={ready && list.length > 0} muted={!ready}>
           {!ready ? (
-            <p className="text-[13px] text-muted">Une fois git et ton compte GitHub en place.</p>
+            <p className="text-[13px] text-muted">{t.setup.accountsLater}</p>
           ) : owners.isPending ? (
             <div className="flex items-center gap-2 text-muted">
-              <Spinner /> Lecture de tes comptes…
+              <Spinner /> {t.setup.readingAccounts}
             </div>
           ) : owners.isError || list.length === 0 ? (
             <p role="alert" className="text-[13px] text-danger">
-              {owners.error?.message ?? owners.data?.error ?? 'aucun compte trouvé'}
+              {owners.error?.message ??
+                (owners.data?.error ? serverText(owners.data.error) : t.setup.noAccount)}
             </p>
           ) : (
             <>
-              <p className="text-[12.5px] text-muted">
-                Chaque compte GitHub est un workspace : un repo est dans celui du compte qui le
-                possède, et un nouveau clone va dans un dossier à son nom. Décoche un compte pour le
-                laisser de côté ; tu pourras y revenir.
-              </p>
+              <p className="text-[12.5px] text-muted">{t.setup.accountsHelp}</p>
               <ul className="m-0 mt-2.5 flex list-none flex-col gap-1.5 p-0">
                 {list.map((owner) => (
                   <li key={owner.login}>
@@ -346,13 +327,15 @@ export const Setup = ({ dir: asked }: { dir: string }) => {
                         className="size-4 accent-[var(--color-accent-fill)]"
                       />
                       <span className="text-[13.5px] font-medium">{owner.login}</span>
-                      <Badge>{owner.kind === 'user' ? 'Ton compte' : 'Organisation'}</Badge>
+                      <Badge>
+                        {owner.kind === 'user' ? t.setup.yourAccount : t.setup.organization}
+                      </Badge>
                     </label>
                   </li>
                 ))}
               </ul>
               {owners.data?.error && (
-                <p className="mt-2 text-[12px] text-warn">{owners.data.error}</p>
+                <p className="mt-2 text-[12px] text-warn">{serverText(owners.data.error)}</p>
               )}
             </>
           )}
@@ -375,16 +358,16 @@ export const Setup = ({ dir: asked }: { dir: string }) => {
             busy={working}
             onClick={() => void create()}
           >
-            Suivre ce dossier
+            {t.setup.follow}
           </Button>
           <span className="text-[12.5px] text-muted">
             {canCreate
-              ? `Crée ${place?.label ?? 'ce dossier'}/.zeus/, puis ouvre ta flotte.`
+              ? t.setup.willDo(place?.label)
               : !ready
-                ? 'Il reste une vérification à régler à l’étape 1.'
+                ? t.setup.stepOneLeft
                 : taken
-                  ? 'Ce dossier est déjà suivi : ouvre-le.'
-                  : 'Indique le dossier parent de tes projets.'}
+                  ? t.setup.takenHint
+                  : t.setup.giveFolder}
           </span>
         </div>
       </div>
