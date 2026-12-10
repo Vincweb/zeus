@@ -29,38 +29,38 @@ export const toRecipe = (value: unknown, where: string): InstallRecipe | undefin
   const recipe = asRecord(value)
   if (!recipe) return undefined
   const refuse = (what: string): never => {
-    throw new ConfigError(`${where} : ${what}`)
+    throw new ConfigError(`${where}: ${what}`)
   }
   const named = (key: string, pattern: RegExp, what: string) => {
     const name = asString(recipe[key])
-    if (!name || !pattern.test(name)) return refuse(`"${key}" doit être ${what}`)
+    if (!name || !pattern.test(name)) return refuse(`"${key}" must be ${what}`)
     return name
   }
   switch (recipe.kind) {
     case 'claude-plugin':
       return {
         kind: 'claude-plugin',
-        plugin: named('plugin', PLUGIN, 'un plugin « nom@marketplace »'),
+        plugin: named('plugin', PLUGIN, 'a plugin "name@marketplace"'),
         marketplace:
           recipe.marketplace === undefined
             ? undefined
-            : named('marketplace', MARKETPLACE, 'un dépôt GitHub « compte/nom »'),
+            : named('marketplace', MARKETPLACE, 'a GitHub repository "account/name"'),
       }
     case 'npm-global': {
       if (recipe.from !== undefined && recipe.from !== 'npmjs') {
-        return refuse('"from" ne peut valoir que "npmjs"')
+        return refuse('"from" can only be "npmjs"')
       }
-      const name = named('package', PACKAGE, 'un nom de paquet npm')
+      const name = named('package', PACKAGE, 'an npm package name')
       return recipe.from === 'npmjs'
         ? { kind: 'npm-global', package: name, from: 'npmjs' }
         : { kind: 'npm-global', package: name }
     }
     case 'dev-dependency':
-      return { kind: 'dev-dependency', package: named('package', PACKAGE, 'un nom de paquet npm') }
+      return { kind: 'dev-dependency', package: named('package', PACKAGE, 'an npm package name') }
     case 'claude-code':
       return { kind: 'claude-code' }
     default:
-      return refuse('"kind" doit valoir claude-plugin, npm-global, dev-dependency ou claude-code')
+      return refuse('"kind" must be claude-plugin, npm-global, dev-dependency or claude-code')
   }
 }
 
@@ -247,7 +247,7 @@ export const isNpmProject = (dir: string) => fs.existsSync(path.join(dir, 'packa
 
 /** The end of what a command printed: where package managers put what went wrong. */
 const tailOf = (result: ExecResult) =>
-  (result.timedOut ? 'délai dépassé' : result.stderr.trim() || result.stdout.trim())
+  (result.timedOut ? 'timed out' : result.stderr.trim() || result.stdout.trim())
     .split('\n')
     .filter((line) => line.trim() !== '')
     .slice(-4)
@@ -264,17 +264,17 @@ type Runner = (
 const INSTALL_TIMEOUT_MS = 5 * 60 * 1000
 
 const UPDATED: Record<InstallRecipe['kind'], string> = {
-  'claude-plugin': 'mis à jour — redémarre Claude Code pour le charger',
-  'npm-global': 'mis à jour pour toute la machine',
+  'claude-plugin': 'updated — restart Claude Code to load it',
+  'npm-global': 'updated for the whole machine',
   'dev-dependency': '',
-  'claude-code': 'à jour — les prochaines sessions de Claude Code prennent cette version',
+  'claude-code': 'up to date — the next Claude Code sessions take this version',
 }
 
 const DONE: Record<InstallRecipe['kind'], (where: string, manager: string) => string> = {
-  'claude-plugin': () => 'installé — redémarre Claude Code pour le charger',
-  'npm-global': () => 'installé pour toute la machine',
+  'claude-plugin': () => 'installed — restart Claude Code to load it',
+  'npm-global': () => 'installed for the whole machine',
   'dev-dependency': (where, manager) =>
-    `ajouté à ${where} avec ${manager} — package.json et le lockfile sont modifiés, à commiter là-bas`,
+    `added to ${where} with ${manager} — package.json and the lockfile changed, to commit there`,
   'claude-code': () => '',
 }
 
@@ -288,8 +288,8 @@ export const registryHint = (output: string): string | null => {
   if (!/\bE?404\b/.test(output)) return null
   const host = /https?:\/\/([a-z0-9.-]+)\//i.exec(output)?.[1]
   return host
-    ? `le paquet est introuvable sur ${host}, le registre que cette machine interroge pour lui (voir ~/.npmrc) — il est peut-être publié sur un autre`
-    : 'le paquet est introuvable dans le registre npm de cette machine'
+    ? `the package is not found on ${host}, the registry this machine asks for it (see ~/.npmrc) — it may be published on another one`
+    : 'the package is not found in this machine’s npm registry'
 }
 
 /**
@@ -315,31 +315,30 @@ export const installTool = async (
     message,
   })
   const recipe = tool.install
-  if (!recipe)
-    return refused('cet outil n’a pas de recette d’installation : sa commande est à copier')
+  if (!recipe) return refused('this tool has no install recipe: its command is to copy')
 
   if (update) {
     const plan = planUpdate(recipe, root)
     if (!plan) {
-      return refused('un outil de projet se met à jour dans le projet, avec ses autres dépendances')
+      return refused('a project tool is updated in the project, with its other dependencies')
     }
     return runPlan(tool.id, null, recipe, plan, UPDATED[recipe.kind], run)
   }
   if (recipe.kind === 'claude-code') {
-    return refused('Claude Code s’installe avec son propre installeur : sa commande est à copier')
+    return refused('Claude Code installs with its own installer: its command is to copy')
   }
 
   let dir = root
   if (recipe.kind === 'dev-dependency') {
-    if (!clone) return refused('choisis le repo cloné dans lequel l’installer')
+    if (!clone) return refused('pick the cloned repository to install it in')
     if (!isNpmProject(clone.path)) {
-      return refused(`${clone.relativePath} n’a pas de package.json : ce n’est pas un projet npm`)
+      return refused(`${clone.relativePath} has no package.json: it is not an npm project`)
     }
     // Read now, not taken from a status that may be minutes old: what was clean then may not be.
     const modified = (await readBranchStatus(clone.path))?.modifiedFiles ?? clone.modifiedFiles
     if (modified > 0) {
       return refused(
-        `${clone.relativePath} a ${modified} fichier${modified > 1 ? 's' : ''} modifié${modified > 1 ? 's' : ''} : commite ou range d’abord, pour que l’ajout reste lisible`,
+        `${clone.relativePath} has ${modified} modified file${modified > 1 ? 's' : ''}: commit or put them away first, so the addition stays readable`,
       )
     }
     dir = clone.path
@@ -374,7 +373,7 @@ const runPlan = async (
     steps.push({
       command: displayOf(step),
       ok: result.ok,
-      output: missing ? `${step.command} est introuvable sur cette machine` : tailOf(result),
+      output: missing ? `${step.command} is not found on this machine` : tailOf(result),
     })
     if (!result.ok && !step.optional) {
       // The whole output: npm names the registry it asked well before its last lines.
@@ -385,7 +384,7 @@ const runPlan = async (
         repo,
         ok: false,
         steps,
-        message: `« ${displayOf(step)} » a échoué${hint ? ` : ${hint}` : ''}`,
+        message: `"${displayOf(step)}" failed${hint ? `: ${hint}` : ''}`,
       }
     }
   }

@@ -220,7 +220,7 @@ type Listed = {
 /** The accounts `gh` can see and what GitHub lists for those a root follows. No detail yet. */
 const listFleet = async (home: Home, githubMaxAgeMs: number): Promise<Listed> => {
   const owners = await listOwners(githubMaxAgeMs > 0 ? OWNERS_GOOD_FOR_MS : 0)
-  const warnings = owners.error ? [`GitHub n'a pas répondu : ${owners.error}`] : []
+  const warnings = owners.error ? [`GitHub did not answer: ${owners.error}`] : []
   const workspaces = owners.owners.map(({ login, kind }) => toWorkspace(home, login, kind))
   const answers = new Map(
     await Promise.all(
@@ -238,7 +238,7 @@ const listFleet = async (home: Home, githubMaxAgeMs: number): Promise<Listed> =>
   const listings = new Map<string, ListedRepo[]>()
   for (const [login, { owner, listed: ofOwner, error }] of answers) {
     listings.set(login, ofOwner)
-    if (error) warnings.push(`GitHub, pour ${owner} : ${error}`)
+    if (error) warnings.push(`GitHub, for ${owner}: ${error}`)
     // A listing that came back, even cut short, is enough to sort the clones on.
     if (ofOwner.length > 0 || !error) readable.add(owner.toLowerCase())
     for (const entry of ofOwner) {
@@ -328,7 +328,7 @@ export const collectStatus = async (
   )
   const failed = await fetchDetails(wanted.flatMap(({ nodeId }) => nodeId ?? []))
   if (failed > 0) {
-    warnings.push(`GitHub : détails illisibles pour ${failed} repos (CI, PR, dernier commit)`)
+    warnings.push(`GitHub: details unreadable for ${failed} repos (CI, PRs, last commit)`)
   }
 
   const repos = await mapLimit(shown, 8, async (entry): Promise<RepoStatus> => {

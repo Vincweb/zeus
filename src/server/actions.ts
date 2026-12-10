@@ -21,7 +21,8 @@ const GITHUB_AUTH = ['-c', 'credential.https://github.com.helper=!gh auth git-cr
 export const gitClone = async (url: string, dest: string): Promise<Outcome> => {
   // An empty folder is as good as none; a file by that name, or a folder with content, is not.
   if (fs.existsSync(dest)) {
-    if (!isEmptyDir(dest)) return { outcome: 'failed', message: `le dossier ${dest} existe déjà` }
+    if (!isEmptyDir(dest))
+      return { outcome: 'failed', message: `the folder ${dest} already exists` }
     clearInvisible(dest)
   }
   // `--` ends the options: a URL can never be read as one, whatever it starts with.
@@ -29,8 +30,8 @@ export const gitClone = async (url: string, dest: string): Promise<Outcome> => {
     timeoutMs: 300_000,
   })
   return result.ok
-    ? { outcome: 'cloned', message: `cloné dans ${dest}` }
-    : { outcome: 'failed', message: `clone refusé : ${reasonOf(result)}` }
+    ? { outcome: 'cloned', message: `cloned into ${dest}` }
+    : { outcome: 'failed', message: `clone refused: ${reasonOf(result)}` }
 }
 
 /**
@@ -43,14 +44,14 @@ export const updateClone = async (dir: string): Promise<Outcome> => {
     cwd: dir,
     timeoutMs: 90_000,
   })
-  if (!fetched.ok) return { outcome: 'failed', message: `fetch refusé : ${reasonOf(fetched)}` }
+  if (!fetched.ok) return { outcome: 'failed', message: `fetch refused: ${reasonOf(fetched)}` }
 
   const status = await readBranchStatus(dir)
-  if (!status) return { outcome: 'failed', message: 'git status a échoué après le fetch' }
+  if (!status) return { outcome: 'failed', message: 'git status failed after the fetch' }
   if (status.ahead === null || status.behind === null) {
     return {
       outcome: 'fetched-no-upstream',
-      message: 'récupéré — la branche courante ne suit aucune branche distante',
+      message: 'fetched — the current branch tracks no remote branch',
     }
   }
   if (status.behind === 0) {
@@ -58,27 +59,27 @@ export const updateClone = async (dir: string): Promise<Outcome> => {
       outcome: 'up-to-date',
       message:
         status.ahead > 0
-          ? `à jour — ${plural(status.ahead, 'commit', 'commits')} à pousser`
-          : 'déjà à jour',
+          ? `up to date — ${plural(status.ahead, 'commit', 'commits')} to push`
+          : 'already up to date',
     }
   }
   const late = plural(status.behind, 'commit', 'commits')
   if (status.ahead > 0) {
     return {
       outcome: 'diverged',
-      message: `récupéré — la branche a divergé (${status.ahead} en avance, ${status.behind} en retard), à régler à la main`,
+      message: `fetched — the branch has diverged (${status.ahead} ahead, ${status.behind} behind), to settle by hand`,
     }
   }
   if (status.modifiedFiles > 0) {
     return {
       outcome: 'fetched-dirty',
-      message: `récupéré — ${late} en attente, non appliqué : ${plural(status.modifiedFiles, 'fichier modifié', 'fichiers modifiés')}`,
+      message: `fetched — ${late} waiting, not applied: ${plural(status.modifiedFiles, 'modified file', 'modified files')}`,
     }
   }
   const merged = await exec('git', ['merge', '--ff-only', '--quiet', '@{upstream}'], { cwd: dir })
   return merged.ok
-    ? { outcome: 'updated', message: `avancé de ${late}` }
-    : { outcome: 'failed', message: `avance rapide refusée : ${reasonOf(merged)}` }
+    ? { outcome: 'updated', message: `moved forward ${late}` }
+    : { outcome: 'failed', message: `fast-forward refused: ${reasonOf(merged)}` }
 }
 
 const result = (repo: RepoStatus, { outcome, message }: Outcome): ActionResult => ({
@@ -116,7 +117,7 @@ export const cloneRepo = async (
   if (repo.local) {
     return result(repo, {
       outcome: 'failed',
-      message: `déjà cloné dans ${repo.local.relativePath}`,
+      message: `already cloned in ${repo.local.relativePath}`,
     })
   }
   const { root, folders, cloneProtocol } = status.home
@@ -124,24 +125,24 @@ export const cloneRepo = async (
   const wanted = asked ?? account?.folder ?? repo.remote.owner
   const folder = folders.includes(wanted) ? wanted : safeFolder(wanted)
   if (folder === null) {
-    return result(repo, { outcome: 'failed', message: `dossier de destination refusé : ${wanted}` })
+    return result(repo, { outcome: 'failed', message: `destination folder refused: ${wanted}` })
   }
   const dest = path.resolve(root, folder, repo.remote.name)
   if (!dest.startsWith(root + path.sep)) {
-    return result(repo, { outcome: 'failed', message: 'destination hors du dossier parent' })
+    return result(repo, { outcome: 'failed', message: 'destination outside the parent folder' })
   }
   try {
     fs.mkdirSync(path.dirname(dest), { recursive: true })
   } catch (error) {
-    const reason = error instanceof Error ? error.message : 'erreur inconnue'
-    return result(repo, { outcome: 'failed', message: `dossier impossible à créer : ${reason}` })
+    const reason = error instanceof Error ? error.message : 'unknown error'
+    return result(repo, { outcome: 'failed', message: `folder could not be created: ${reason}` })
   }
   const url = cloneProtocol === 'https' ? `${repo.remote.url}.git` : repo.remote.sshUrl
   const outcome = await gitClone(url, dest)
   return result(
     repo,
     outcome.outcome === 'cloned'
-      ? { ...outcome, message: `cloné dans ${path.relative(root, dest)}` }
+      ? { ...outcome, message: `cloned into ${path.relative(root, dest)}` }
       : outcome,
   )
 }
@@ -171,36 +172,36 @@ const defaultBranchOf = async (dir: string, announced: string | null) => {
  */
 export const switchToDefault = async (dir: string, announced: string | null): Promise<Outcome> => {
   const before = await readBranchStatus(dir)
-  if (!before) return { outcome: 'failed', message: 'git status a échoué' }
+  if (!before) return { outcome: 'failed', message: 'git status failed' }
   if (before.dirtyFiles > 0) {
     return {
       outcome: 'failed',
-      message: `non fait : ${plural(before.dirtyFiles, 'fichier modifié ou nouveau', 'fichiers modifiés ou nouveaux')} — à commiter ou ranger d’abord`,
+      message: `not done: ${plural(before.dirtyFiles, 'modified or new file', 'modified or new files')} — commit or put them away first`,
     }
   }
   const fetched = await exec('git', [...GITHUB_AUTH, 'fetch', '--prune', '--quiet'], {
     cwd: dir,
     timeoutMs: 90_000,
   })
-  if (!fetched.ok) return { outcome: 'failed', message: `fetch refusé : ${reasonOf(fetched)}` }
+  if (!fetched.ok) return { outcome: 'failed', message: `fetch refused: ${reasonOf(fetched)}` }
   const branch = await defaultBranchOf(dir, announced)
   if (branch === null) {
     return {
       outcome: 'failed',
-      message: 'branche par défaut inconnue : ni GitHub ni le clone ne la disent',
+      message: 'default branch unknown: neither GitHub nor the clone names it',
     }
   }
   // A name GitHub gave, checked by git itself before it is ever an argument.
   const valid = await exec('git', ['check-ref-format', '--branch', branch], { cwd: dir })
   if (!valid.ok || branch.startsWith('-')) {
-    return { outcome: 'failed', message: `nom de branche refusé : ${branch}` }
+    return { outcome: 'failed', message: `branch name refused: ${branch}` }
   }
   if (before.branch === branch) {
-    return { outcome: 'switched', message: `déjà sur ${branch}` }
+    return { outcome: 'switched', message: `already on ${branch}` }
   }
   const switched = await exec('git', ['switch', '--quiet', branch], { cwd: dir })
   if (!switched.ok) {
-    return { outcome: 'failed', message: `passage sur ${branch} refusé : ${reasonOf(switched)}` }
+    return { outcome: 'failed', message: `switch to ${branch} refused: ${reasonOf(switched)}` }
   }
   const after = await readBranchStatus(dir)
   const behind = after?.behind ?? 0
@@ -209,23 +210,23 @@ export const switchToDefault = async (dir: string, announced: string | null): Pr
     if (merged.ok) {
       return {
         outcome: 'switched',
-        message: `sur ${branch}, avancé de ${plural(behind, 'commit', 'commits')}`,
+        message: `on ${branch}, moved forward ${plural(behind, 'commit', 'commits')}`,
       }
     }
     return {
       outcome: 'switched',
-      message: `sur ${branch} — avance rapide refusée : ${reasonOf(merged)}`,
+      message: `on ${branch} — fast-forward refused: ${reasonOf(merged)}`,
     }
   }
-  return { outcome: 'switched', message: `sur ${branch}` }
+  return { outcome: 'switched', message: `on ${branch}` }
 }
 
 export const switchRepoToDefault = async (repo: RepoStatus): Promise<ActionResult> =>
   repo.local
     ? result(repo, await switchToDefault(repo.local.path, repo.remote.defaultBranch))
-    : result(repo, { outcome: 'failed', message: 'pas encore cloné' })
+    : result(repo, { outcome: 'failed', message: 'not cloned yet' })
 
 export const updateRepo = async (repo: RepoStatus): Promise<ActionResult> =>
   repo.local
     ? result(repo, await updateClone(repo.local.path))
-    : result(repo, { outcome: 'failed', message: 'pas encore cloné — rien à mettre à jour' })
+    : result(repo, { outcome: 'failed', message: 'not cloned yet — nothing to update' })

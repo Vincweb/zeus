@@ -115,12 +115,12 @@ test('puts a clean clone back on its default branch, and brings it forward', asy
 
   const done = await switchToDefault(clone, 'main')
   assert.equal(done.outcome, 'switched')
-  assert.match(done.message, /sur main, avancé de 1 commit/)
+  assert.match(done.message, /on main, moved forward 1 commit/)
   assert.equal((await readBranchStatus(clone))?.branch, 'main')
   assert.ok(fs.existsSync(path.join(clone, 'a.txt')))
   // The branch left behind keeps its commit.
   assert.match(git(clone, 'log', '--oneline', 'feature'), /feature\.txt/)
-  assert.equal((await switchToDefault(clone, 'main')).message, 'déjà sur main')
+  assert.equal((await switchToDefault(clone, 'main')).message, 'already on main')
 })
 
 test('finds the default branch in the clone when GitHub has not said it', async () => {
@@ -139,7 +139,7 @@ test('leaves a clone with anything uncommitted on its branch, a new file include
 
   const refused = await switchToDefault(clone, 'main')
   assert.equal(refused.outcome, 'failed')
-  assert.match(refused.message, /1 fichier modifié ou nouveau/)
+  assert.match(refused.message, /1 modified or new file/)
   assert.equal((await readBranchStatus(clone))?.branch, 'feature')
 })
 
@@ -184,12 +184,12 @@ test('clones into the folder of the owning account, creating it, and never outsi
 
   // By default: GitHub's own organization, mirrored on the disk.
   const mirrored = await cloneRepo(status, repo('demo'), null)
-  assert.equal(mirrored.message, 'cloné dans acme/demo')
+  assert.equal(mirrored.message, 'cloned into acme/demo')
   assert.ok(fs.existsSync(path.join(fleet, 'acme', 'demo', 'README.md')))
 
   const elsewhere = await cloneRepo(status, repo('autre'), 'Sites/Vitrine')
-  assert.equal(elsewhere.message, 'cloné dans Sites/Vitrine/autre')
-  assert.equal((await cloneRepo(status, repo('racine'), '')).message, 'cloné dans racine')
+  assert.equal(elsewhere.message, 'cloned into Sites/Vitrine/autre')
+  assert.equal((await cloneRepo(status, repo('racine'), '')).message, 'cloned into racine')
 
   const refused = await cloneRepo(status, repo('dehors'), '../ailleurs')
   assert.equal(refused.outcome, 'failed')

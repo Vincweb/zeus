@@ -8,7 +8,7 @@ import { findRepos } from './local'
 /** A folder named by hand, made absolute. Refused when there is nothing to resolve. */
 export const resolveTarget = (asked: string) => {
   const trimmed = asked.trim()
-  if (!trimmed) throw new ConfigError('indique le dossier parent de tes projets')
+  if (!trimmed) throw new ConfigError('give the parent folder of your projects')
   return path.resolve(expandTilde(trimmed))
 }
 
@@ -40,20 +40,20 @@ const LOGIN = /^[a-z\d](?:[a-z\d-]{0,38})$/i
  */
 export const createHome = ({ dir, hiddenOwners }: { dir: string; hiddenOwners: string[] }) => {
   const unknown = hiddenOwners.find((owner) => !LOGIN.test(owner))
-  if (unknown !== undefined) throw new ConfigError(`nom de compte GitHub invalide : ${unknown}`)
-  if (isHome(dir)) throw new ConfigError(`${tilde(dir)} est déjà un dossier Zeus`)
+  if (unknown !== undefined) throw new ConfigError(`invalid GitHub account name: ${unknown}`)
+  if (isHome(dir)) throw new ConfigError(`${tilde(dir)} is already a Zeus folder`)
   const above = findHome(path.dirname(dir))
   if (above) {
     throw new ConfigError(
-      `${tilde(dir)} est déjà dans le dossier Zeus ${tilde(above)} : ses projets y sont suivis`,
+      `${tilde(dir)} is already inside the Zeus folder ${tilde(above)}: its projects are followed there`,
     )
   }
   if (fs.existsSync(dir)) {
-    if (!isDirectory(dir)) throw new ConfigError(`${tilde(dir)} est un fichier, pas un dossier`)
+    if (!isDirectory(dir)) throw new ConfigError(`${tilde(dir)} is a file, not a folder`)
   } else {
     const parent = path.dirname(dir)
     if (!isDirectory(parent)) {
-      throw new ConfigError(`${tilde(parent)} n'existe pas : crée d'abord ce dossier`)
+      throw new ConfigError(`${tilde(parent)} does not exist: create that folder first`)
     }
     fs.mkdirSync(dir)
   }

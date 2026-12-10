@@ -134,12 +134,12 @@ const readListing = async (owner: string): Promise<OwnerListing> => {
         owner,
         listed,
         error: missing
-          ? 'la commande gh est introuvable — installe GitHub CLI puis « gh auth login »'
+          ? 'the gh command is not found — install GitHub CLI, then "gh auth login"'
           : reasonOf(result),
       }
     }
     const connection = at(parseJson(result.stdout), 'data', 'repositoryOwner', 'repositories')
-    if (connection === undefined) return { owner, listed, error: `compte inconnu : ${owner}` }
+    if (connection === undefined) return { owner, listed, error: `unknown account: ${owner}` }
     for (const node of asArray(at(connection, 'nodes'))) {
       const repo = toListedRepo(node)
       if (repo) listed.push(repo)

@@ -172,7 +172,7 @@ export const createJournal = () => {
       finish(entry, ok ? 'ok' : 'failed')
       return result
     } catch (error) {
-      write(entry, `→ ${error instanceof Error ? error.message : 'échec'}`)
+      write(entry, `→ ${error instanceof Error ? error.message : 'failed'}`)
       finish(entry, 'failed')
       throw error
     }
@@ -192,8 +192,8 @@ export const createJournal = () => {
       write(
         entry,
         result.timedOut
-          ? '  (délai dépassé)'
-          : `  (code ${result.code === null ? 'introuvable' : result.code})`,
+          ? '  (timed out)'
+          : `  (code ${result.code === null ? 'not found' : result.code})`,
       )
     }
   }
@@ -233,7 +233,7 @@ export const createJournal = () => {
     child.stdout.setEncoding('utf8').on('data', (text: string) => feed(entry, 'out', text))
     child.stderr.setEncoding('utf8').on('data', (text: string) => feed(entry, 'err', text))
     child.on('error', (error) => {
-      write(entry, `${command} : ${error.message}`)
+      write(entry, `${command}: ${error.message}`)
       finish(entry, 'failed')
     })
     child.on('close', (code, closedBy) => {
@@ -242,8 +242,8 @@ export const createJournal = () => {
       write(
         entry,
         entry.stopping
-          ? '→ arrêté'
-          : `→ terminé${code === null ? ` (${closedBy ?? 'signal'})` : ` (code ${code})`}`,
+          ? '→ stopped'
+          : `→ finished${code === null ? ` (${closedBy ?? 'signal'})` : ` (code ${code})`}`,
       )
       finish(entry, entry.stopping ? 'stopped' : code === 0 ? 'ok' : 'failed')
     })

@@ -57,7 +57,7 @@ const escapeAttribute = (value: string) =>
  * you edit the source, so it points at the dev server instead.
  */
 export const devPage = (web: string) => `<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><title>zeus — serveur d'API</title>
+<html lang="en"><head><meta charset="utf-8"><title>zeus — API server</title>
 <style>
   :root { color-scheme: light dark }
   body { margin: 0; display: grid; place-content: center; min-height: 100vh;
@@ -66,13 +66,13 @@ export const devPage = (web: string) => `<!doctype html>
   a { font-size: 18px }
 </style></head>
 <body><div>
-  <p>Ce port ne sert que <code>/api</code>.</p>
-  <p>La page est sur le serveur de dev Vite : <a href="${escapeAttribute(web)}">${escapeAttribute(web)}</a></p>
+  <p>This port only serves <code>/api</code>.</p>
+  <p>The page is on the Vite dev server: <a href="${escapeAttribute(web)}">${escapeAttribute(web)}</a></p>
 </div></body></html>
 `
 
-export const MISSING_CLIENT = `zeus : le bundle de la page est absent de ${clientDir}
+export const MISSING_CLIENT = `zeus: the page bundle is missing from ${clientDir}
 
-Lancé depuis les sources ? Construis-le une fois avec \`pnpm build\`, ou utilise \`pnpm dev\`,
-qui sert cette API et le serveur de dev Vite côte à côte.
+Run from the sources? Build it once with \`pnpm build\`, or use \`pnpm dev\`,
+which serves this API and the Vite dev server side by side.
 `

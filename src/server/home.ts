@@ -49,7 +49,7 @@ export const DEFAULT_TOOLS: ToolConfig[] = [
     id: CODE_ATLAS,
     name: 'code-atlas',
     description:
-      "Cartographie et audit d'un projet TypeScript : graphe des features, règles, score, audits IA. Lancé sur le dossier parent, il propose tes projets.",
+      'Maps and audits a TypeScript project: feature graph, rules, score, AI audits. Run on the parent folder, it offers your projects.',
     url: 'https://github.com/Vincweb/code-atlas',
     // Installed for the whole machine and started on the parent folder, where it offers the
     // projects; what it recorded in each clone shows in the list of repos (`atlas.ts`).
@@ -62,7 +62,7 @@ export const DEFAULT_TOOLS: ToolConfig[] = [
     id: 'claude-context-viewer',
     name: 'claude-context-viewer',
     description:
-      'Ce que Claude Code charge réellement dans une session, couche par couche, et la santé de la mémoire.',
+      'What Claude Code really loads in a session, layer by layer, and the health of its memory.',
     url: 'https://github.com/Vincweb/claude-context-viewer',
     scope: 'machine',
     run: 'npx claude-context-viewer',
@@ -74,7 +74,7 @@ export const DEFAULT_TOOLS: ToolConfig[] = [
     id: 'claude-code',
     name: 'Claude Code',
     description:
-      'L’agent qui travaille dans tes repos ; Zeus lui répond par MCP. « Piloter avec Claude » ouvre une session sur ce dossier.',
+      'The agent that works in your repositories; Zeus answers it over MCP. "Drive with Claude" opens a session on this folder.',
     url: 'https://claude.com/claude-code',
     scope: 'machine',
     install: { kind: 'claude-code' },
@@ -92,7 +92,7 @@ const toTool = (value: unknown, index: number): ToolConfig => {
   const scope = SCOPES.find((candidate) => candidate === tool?.scope)
   if (!tool || !id || !scope) {
     throw new ConfigError(
-      `${MARKER}/${CONFIG_FILE} : tools[${index}] doit avoir un "id" et un "scope" parmi ${SCOPES.join(', ')}`,
+      `${MARKER}/${CONFIG_FILE}: tools[${index}] must have an "id" and a "scope" among ${SCOPES.join(', ')}`,
     )
   }
   const detect = asRecord(tool.detect)
@@ -125,9 +125,7 @@ const toFolders = (value: unknown) => {
   for (const [login, name] of Object.entries(asRecord(value) ?? {})) {
     if (typeof name !== 'string') continue
     if (!SEGMENT.test(name) || name.endsWith('.')) {
-      throw new ConfigError(
-        `${MARKER}/${CONFIG_FILE} : "${name}" n'est pas un nom de dossier simple`,
-      )
+      throw new ConfigError(`${MARKER}/${CONFIG_FILE}: "${name}" is not a plain folder name`)
     }
     folders[login.toLowerCase()] = name
   }
@@ -145,7 +143,7 @@ const toFollowedRepos = (value: unknown) => {
     const bad = list.find((name) => typeof name !== 'string' || !REPO_NAME.test(name))
     if (bad !== undefined) {
       throw new ConfigError(
-        `${MARKER}/${CONFIG_FILE} : followedRepos.${login} — ${JSON.stringify(bad)} n'est pas un nom de repo`,
+        `${MARKER}/${CONFIG_FILE}: followedRepos.${login} — ${JSON.stringify(bad)} is not a repository name`,
       )
     }
     followed[login.toLowerCase()] = list.map((name) => String(name).toLowerCase())
@@ -172,14 +170,14 @@ const readConfig = (root: string) => {
   const file = configPath(root)
   if (!fs.existsSync(file)) return {}
   const config = asRecord(parseJson(fs.readFileSync(file, 'utf8')))
-  if (!config) throw new ConfigError(`${file} n'est pas un objet JSON valide`)
+  if (!config) throw new ConfigError(`${file} is not a valid JSON object`)
   return config
 }
 
 /** Reads a root. A missing config file is the normal case, and means "nothing to add". */
 export const loadHome = (root: string): Home => {
   if (!isHome(root)) {
-    throw new ConfigError(`${root} n'est pas un dossier Zeus : il n'a pas de ${MARKER}/`)
+    throw new ConfigError(`${root} is not a Zeus folder: it has no ${MARKER}/`)
   }
   const config = readConfig(root)
   const depth = asNumber(config.scanDepth) ?? 3
@@ -307,14 +305,13 @@ export const checkHome = (
   launch: string | null,
 ): { candidate: HomeCandidate } | { error: string } => {
   const trimmed = asked.trim()
-  if (!trimmed) return { error: "indique le chemin d'un dossier" }
+  if (!trimmed) return { error: 'give the path of a folder' }
   const dir = path.resolve(expandTilde(trimmed))
-  if (!fs.existsSync(dir)) return { error: `rien à l'emplacement ${tilde(dir)}` }
-  if (!isDirectory(dir)) return { error: `${tilde(dir)} est un fichier, pas un dossier` }
+  if (!fs.existsSync(dir)) return { error: `nothing at ${tilde(dir)}` }
+  if (!isDirectory(dir)) return { error: `${tilde(dir)} is a file, not a folder` }
   // A folder inside a root opens that root: it is the same fleet, seen from further down.
   const root = findHome(dir)
-  if (!root)
-    return { error: `${tilde(dir)} n'est pas un dossier Zeus : aucun ${MARKER}/ ici ni au-dessus` }
+  if (!root) return { error: `${tilde(dir)} is not a Zeus folder: no ${MARKER}/ here or above` }
   const candidate = describeHome(root, launch)
   return candidate.error === null ? { candidate } : { error: candidate.error }
 }

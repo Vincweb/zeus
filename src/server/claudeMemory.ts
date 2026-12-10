@@ -69,7 +69,7 @@ export const readClaudeMemory = async (): Promise<MemoryReading> => {
   if (!supportsMemory(version))
     return {
       read: false,
-      warning: `claude-context-viewer ${version || '?'} : la lecture de la mémoire demande la version ${FIRST_WITH_MEMORY} ou plus`,
+      warning: `claude-context-viewer ${version || '?'}: reading the memory needs version ${FIRST_WITH_MEMORY} or later`,
     }
   const result = await exec(COMMAND, ['memory', '--all', '--json'], { timeoutMs: TIMEOUT_MS })
   const byPath = result.code === 0 || result.code === 1 ? parseMemoryReport(result.stdout) : null
@@ -77,8 +77,8 @@ export const readClaudeMemory = async (): Promise<MemoryReading> => {
   return {
     read: false,
     warning: result.timedOut
-      ? 'claude-context-viewer : lecture de la mémoire trop longue, abandonnée'
-      : 'claude-context-viewer : mémoire illisible',
+      ? 'claude-context-viewer: reading the memory took too long, given up'
+      : 'claude-context-viewer: memory unreadable',
   }
 }
 

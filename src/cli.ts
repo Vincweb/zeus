@@ -16,35 +16,35 @@ import { collectStatus } from './server/status'
 const DEFAULT_PORT = 4900
 const DEFAULT_HOST = '127.0.0.1'
 
-const USAGE = `zeus — suivre et piloter une flotte de repos git
+const USAGE = `zeus — follow and drive a fleet of git repositories
 
 Usage
-  zeus [options]                    ouvre la page : sur ta flotte, sinon sur l'accueil
-  zeus init [dossier]               fait d'un dossier le dossier parent de tes projets
-  zeus status [--json]              l'état de chaque repo suivi
-  zeus clone <repo> [--into <d>]    clone un repo suivi, dans le dossier de son compte
-  zeus update <repo>... | --all     fetch, puis avance rapide là où rien ne s'y oppose
-  zeus install <outil> [--repo <r>] installe un outil transverse : sur la machine, dans Claude
-                                    Code, ou dans le clone d'un repo
-  zeus mcp                          sert la flotte à un agent (Model Context Protocol, sur stdio)
+  zeus [options]                    opens the page: on your fleet, otherwise on the welcome screen
+  zeus init [folder]                makes a folder the parent folder of your projects
+  zeus status [--json]              the state of each followed repository
+  zeus clone <repo> [--into <d>]    clones a followed repository, into its account's folder
+  zeus update <repo>... | --all     fetch, then fast-forward wherever nothing stands in the way
+  zeus install <tool> [--repo <r>]  installs a cross-project tool: on the machine, in Claude
+                                    Code, or in a repository's clone
+  zeus mcp                          serves the fleet to an agent (Model Context Protocol, on stdio)
 
 Options
-  -r, --root <dir>       le dossier parent (défaut : celui qui contient ${MARKER}/, en remontant
-                         depuis le dossier courant ; ou ZEUS_ROOT)
-      --workspace <nom>  avec status : un seul compte GitHub
-  -p, --port <n>         port de la page (défaut : ${DEFAULT_PORT}, ou le suivant libre)
-      --host <host>      interface d'écoute (défaut : ${DEFAULT_HOST})
-      --no-open          ne pas ouvrir le navigateur
-      --json             avec status : le document complet, pour un script ou un agent
-      --full             avec status : attendre aussi la CI et les PR des repos non clonés
-                         d'une grosse organisation (plus lent)
-      --into <dossier>   avec clone : un autre dossier sous le dossier parent
-  -h, --help             cette aide
-  -v, --version          la version
+  -r, --root <dir>         the parent folder (default: the one holding ${MARKER}/, looking up
+                           from the current folder; or ZEUS_ROOT)
+      --workspace <name>   with status: one GitHub account only
+  -p, --port <n>           port of the page (default: ${DEFAULT_PORT}, or the next free one)
+      --host <host>        interface to listen on (default: ${DEFAULT_HOST})
+      --no-open            do not open the browser
+      --json               with status: the whole document, for a script or an agent
+      --full               with status: also wait for the CI and PRs of the uncloned repositories
+                           of a large organization (slower)
+      --into <folder>      with clone: another folder under the parent folder
+  -h, --help               this help
+  -v, --version            the version
 
-Zeus ne demande qu'un dossier parent. Tes comptes viennent de « gh », tes repos de GitHub, tes
-clones d'un scan : un workspace, c'est un compte GitHub, et rien n'est à classer à la main.
-Zeus ne garde aucun jeton, et ne met un clone à jour que par avance rapide — jamais de merge.
+Zeus only asks for a parent folder. Your accounts come from "gh", your repositories from GitHub,
+your clones from a scan: a workspace is a GitHub account, and nothing is sorted by hand.
+Zeus keeps no token, and only updates a clone by fast-forward — never a merge.
 `
 
 const readVersion = () => {
@@ -99,7 +99,7 @@ const main = async (argv: string[]): Promise<number | null> => {
   if (command === 'init') {
     const dir = path.resolve(expandTilde(names[0] ?? '.'))
     createHome({ dir, hiddenOwners: [] })
-    console.log(`✓ ${tilde(dir)} est maintenant le dossier parent de tes projets (${MARKER}/ créé)`)
+    console.log(`✓ ${tilde(dir)} is now the parent folder of your projects (${MARKER}/ created)`)
     return 0
   }
 
@@ -114,7 +114,7 @@ const main = async (argv: string[]): Promise<number | null> => {
     if (root) loadHome(root)
     const port = Number(valueOf(argv, '-p', '--port') ?? DEFAULT_PORT)
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      console.error(`✗ port invalide : ${valueOf(argv, '-p', '--port')}`)
+      console.error(`✗ invalid port: ${valueOf(argv, '-p', '--port')}`)
       return 1
     }
     serveZeus({
@@ -138,7 +138,7 @@ const main = async (argv: string[]): Promise<number | null> => {
 
   if (!root) {
     console.error(
-      `✗ aucun ${MARKER}/ ici ni au-dessus — lance « zeus init » dans le dossier parent de tes projets, ou passe --root <dossier>`,
+      `✗ no ${MARKER}/ here or above — run "zeus init" in the parent folder of your projects, or pass --root <folder>`,
     )
     return 1
   }
@@ -156,7 +156,7 @@ const main = async (argv: string[]): Promise<number | null> => {
   if (command === 'clone') {
     const repo = names[0] ? findRepo(status.repos, names[0]) : null
     if (!repo) {
-      console.error(`✗ repo suivi introuvable ou ambigu : ${names[0] ?? '(aucun nom)'}`)
+      console.error(`✗ followed repository not found or ambiguous: ${names[0] ?? '(no name)'}`)
       return 1
     }
     const result = await cloneRepo(status, repo, valueOf(argv, '--into') ?? null)
@@ -169,14 +169,14 @@ const main = async (argv: string[]): Promise<number | null> => {
     const tool = tools.find((candidate) => candidate.id === names[0])
     if (!tool) {
       console.error(
-        `✗ outil inconnu : ${names[0] ?? '(aucun nom)'} — outils : ${tools.map((candidate) => candidate.id).join(', ')}`,
+        `✗ unknown tool: ${names[0] ?? '(no name)'} — tools: ${tools.map((candidate) => candidate.id).join(', ')}`,
       )
       return 1
     }
     const wanted = valueOf(argv, '--repo')
     const repo = wanted ? findRepo(status.repos, wanted) : null
     if (wanted && !repo) {
-      console.error(`✗ repo suivi introuvable ou ambigu : ${wanted}`)
+      console.error(`✗ followed repository not found or ambiguous: ${wanted}`)
       return 1
     }
     const result = await installTool(tool, {
@@ -197,7 +197,7 @@ const main = async (argv: string[]): Promise<number | null> => {
       ? status.repos.filter((repo) => repo.local)
       : names.map((name) => findRepo(status.repos, name))
     if (targets.length === 0 || targets.includes(null)) {
-      console.error('✗ nomme des repos suivis, ou passe --all')
+      console.error('✗ name followed repositories, or pass --all')
       return 1
     }
     const results = await mapLimit(targets as RepoStatus[], 4, updateRepo)
@@ -205,7 +205,7 @@ const main = async (argv: string[]): Promise<number | null> => {
     return results.every((result) => result.ok) ? 0 : 1
   }
 
-  console.error(`✗ commande inconnue : ${command}\n\n${USAGE}`)
+  console.error(`✗ unknown command: ${command}\n\n${USAGE}`)
   return 1
 }
 

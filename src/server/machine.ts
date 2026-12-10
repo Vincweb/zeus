@@ -58,7 +58,7 @@ const readOwners = async (): Promise<OwnersPayload> => {
     return {
       owners: [],
       error: missing
-        ? 'la commande gh est introuvable — installe GitHub CLI puis « gh auth login »'
+        ? 'the gh command is not found — install GitHub CLI, then "gh auth login"'
         : headlineOf(user),
     }
   }

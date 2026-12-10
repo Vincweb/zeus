@@ -21,6 +21,6 @@ test('says where to allow Zeus when macOS refuses to let it drive Terminal', () 
     stderr: 'execution error: Not authorized to send Apple events to Terminal. (-1743)',
     timedOut: false,
   }
-  assert.match(terminalFailure(refused), /Automatisation/)
+  assert.match(terminalFailure(refused), /Automation/)
   assert.match(terminalFailure({ ...refused, stderr: 'boom' }), /boom/)
 })

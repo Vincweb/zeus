@@ -99,7 +99,7 @@ test('installs a development dependency in the clone, and says what is left to c
   assert.deepEqual(calls, [{ line: 'pnpm add -D thing', cwd: dir }])
   assert.equal(result.ok, true)
   assert.equal(result.repo, 'Vincweb/app')
-  assert.match(result.message, /Sites\/App avec pnpm/)
+  assert.match(result.message, /Sites\/App with pnpm/)
 })
 
 test('leaves a clone alone when the change could not be told apart, or is not a project', async () => {
@@ -111,12 +111,12 @@ test('leaves a clone alone when the change could not be told apart, or is not a 
     clone: dir ? clone(dir, modified) : null,
   })
 
-  assert.match((await installTool(recipe, target(null), run)).message, /choisis le repo/)
+  assert.match((await installTool(recipe, target(null), run)).message, /pick the cloned repository/)
   assert.match((await installTool(recipe, target(project()), run)).message, /package\.json/)
   const busy = await installTool(recipe, target(project('package.json'), 2), run)
   assert.equal(busy.ok, false)
-  assert.match(busy.message, /2 fichiers modifiés/)
-  assert.match((await installTool(tool(undefined), target(null), run)).message, /recette/)
+  assert.match(busy.message, /2 modified files/)
+  assert.match((await installTool(tool(undefined), target(null), run)).message, /install recipe/)
   assert.deepEqual(calls, [])
 })
 
@@ -153,7 +153,7 @@ test('stops at the command that fails, and passes on what it said', async () => 
     run,
   )
   assert.equal(result.ok, false)
-  assert.match(result.message, /a échoué : le paquet est introuvable dans le registre npm/)
+  assert.match(result.message, /failed: the package is not found in this machine’s npm registry/)
   assert.match(result.steps[0]?.output ?? '', /404 Not Found/)
 
   const missing = recorder({ [line]: { ...ok, ok: false, code: null } })
@@ -162,13 +162,13 @@ test('stops at the command that fails, and passes on what it said', async () => 
     { root: '/root', repoId: null, clone: null },
     missing.run,
   )
-  assert.match(none.steps[0]?.output ?? '', /npm est introuvable/)
+  assert.match(none.steps[0]?.output ?? '', /npm is not found/)
 })
 
 test('names the registry that answered 404, which is where a scope sent elsewhere shows', () => {
   const pnpm =
     '[ERR_PNPM_FETCH_404] GET https://npm.pkg.github.com/@acme%2Ftool: Not Found - 404\n@acme/tool is not in the npm registry'
-  assert.match(registryHint(pnpm) ?? '', /introuvable sur npm\.pkg\.github\.com/)
+  assert.match(registryHint(pnpm) ?? '', /not found on npm\.pkg\.github\.com/)
   assert.equal(registryHint('npm error code EACCES'), null)
   // A port or a version that merely holds the digits is not a 404.
   assert.equal(registryHint('added 1404 packages'), null)
@@ -204,7 +204,7 @@ test('updates a machine package to its latest, a plugin after its catalog, and n
     global.calls.map((call) => call.line),
     ['npm install -g claude-context-viewer@latest'],
   )
-  assert.equal(updated.message, 'mis à jour pour toute la machine')
+  assert.equal(updated.message, 'updated for the whole machine')
 
   const catalog = 'claude plugin marketplace update caudron'
   const plugin = recorder({ [catalog]: failed('offline') })

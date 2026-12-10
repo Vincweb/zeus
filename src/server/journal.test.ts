@@ -52,7 +52,7 @@ test('keeps what a tool prints, line by line, and the page it announces', async 
   assert.ok(!lines.some((line) => line.includes('10%')))
   assert.ok(lines.includes('ready on http://127.0.0.1:4800/'))
   assert.ok(lines.includes('a warning'))
-  assert.equal(lines.at(-1), '→ terminé (code 0)')
+  assert.equal(lines.at(-1), '→ finished (code 0)')
 })
 
 test(
@@ -93,7 +93,7 @@ test('writes down the commands of an action, and only those', async () => {
   // A read outside any action — a status — is not kept.
   journal.recordCommand('git', ['status'], ok)
   await journal.track(
-    'Mise à jour de acme/app',
+    'Update of acme/app',
     'Sites/App',
     () => {
       journal.recordCommand(
@@ -107,7 +107,7 @@ test('writes down the commands of an action, and only those', async () => {
         code: 128,
         stderr: 'fatal: Not possible to fast-forward\n',
       })
-      return Promise.resolve({ ok: false, message: 'avance rapide refusée' })
+      return Promise.resolve({ ok: false, message: 'fast-forward refused' })
     },
     (result) => result,
   )
@@ -121,7 +121,7 @@ test('writes down the commands of an action, and only those', async () => {
     '$ git merge --ff-only',
     'fatal: Not possible to fast-forward',
     '  (code 128)',
-    '→ avance rapide refusée',
+    '→ fast-forward refused',
   ])
 })
 
@@ -159,7 +159,7 @@ test('keeps its own lines in one entry, which is a log and not a run', () => {
   const quiet = console.log
   console.log = () => {}
   try {
-    journal.log('zeus : page sur http://localhost:4901/')
+    journal.log('zeus: page on http://localhost:4901/')
     journal.log('une autre ligne')
   } finally {
     console.log = quiet
@@ -216,7 +216,7 @@ test('closes what is over, one entry or all of them, never what runs nor its own
   const quiet = console.log
   console.log = () => {}
   try {
-    journal.log('zeus : prêt')
+    journal.log('zeus: ready')
   } finally {
     console.log = quiet
   }
