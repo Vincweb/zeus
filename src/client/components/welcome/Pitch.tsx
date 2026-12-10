@@ -185,8 +185,7 @@ export const Boundary = () => (
 )
 
 const NEXT = [
-  'Scores code-atlas, repo par repo',
-  'Un bilan avant de changer de machine',
+  'Ce qui n’est pas sur GitHub : stash, branches sans remote',
   'Services : déploiements et quotas',
 ]
 

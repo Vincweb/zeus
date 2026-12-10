@@ -363,9 +363,8 @@ publication by hand has to do the same first, or the page shows no picture.
 
 ## Next
 
-- run `code-atlas --check --format json` on each repository and show the scores;
-- the services around the repositories: deployments, quotas;
-- a « ready to change machines » report: what is not on GitHub yet.
+- what is not on GitHub yet: stashes, local branches with no remote, clones with no GitHub remote;
+- the services around the repositories: deployments, quotas.
 
 ## License
 
