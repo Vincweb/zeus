@@ -363,6 +363,10 @@ const main = async () => {
     )
     const page = await connect(target)
     await page.send('Page.enable')
+    // The README is in English: so are its pictures, whatever this machine speaks.
+    await page.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: "localStorage.setItem('zeus.lang', 'en')",
+    })
     await page.send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-color-scheme', value: 'dark' }],
     })
@@ -435,7 +439,7 @@ const main = async () => {
         width: 1440,
         height: 900,
         ready: 'table',
-        top: 'input[placeholder^="Chercher"]',
+        top: 'input[type="search"]',
       },
       // Shorter than the others: the page ends a little below its tools.
       {

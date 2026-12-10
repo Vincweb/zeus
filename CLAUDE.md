@@ -74,14 +74,18 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
   components/Opening    l'écran pendant la lecture d'une flotte
   components/Dashboard  une flotte : onglets par compte, repos, actions, outils
   components/TerminalSheet  le terminal de Zeus : le journal du serveur (Console), qui monte du bas
-  components/Footer     la fin de page : version, liens
+  components/Footer     la fin de page : version, liens, la langue
+  i18n/                 la langue de la page : dictionnaires en/fr, messages du serveur remis en français
   components/ZeusUpdate une version plus récente de Zeus : laquelle, la commande qui la prend
 ```
 
 ## Règles
 
-- **Code en anglais, texte visible en français** (page, messages de la CLI, erreurs montrées).
-  Les descriptions des outils MCP sont en anglais : c'est un agent qui les lit.
+- **Code en anglais. La page en français et en anglais** (`src/client/i18n` : `en.tsx` et
+  `fr.tsx`, les deux dictionnaires tenus à jour ensemble, le type de l'un vérifie l'autre). La CLI,
+  les erreurs et messages du serveur et les descriptions des outils MCP sont en anglais : la page
+  remet en français ceux qu'elle affiche (`i18n/serverRules.ts`, et son test) — un message nouveau
+  ou reformulé côté serveur y a sa ligne.
 - **Le README est en anglais**, comme ceux de code-atlas et de claude-context-viewer : c'est la
   page du paquet sur npm. Ses images (`docs/media`) sortent de `pnpm readme:images`, qui lance le
   vrai Zeus sur une flotte inventée (`scripts/demo-fleet.ts`) — jamais de capture d'une vraie flotte.

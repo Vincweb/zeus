@@ -6,6 +6,7 @@ import {
   type SVGProps,
 } from 'react'
 import { navigate } from '../router'
+import { useT } from '../i18n'
 
 export const cx = (...parts: (string | false | null | undefined)[]) =>
   parts.filter(Boolean).join(' ')
@@ -264,6 +265,7 @@ export const Link = ({
 
 /** A command to run in a terminal, with a button that copies it. Zeus shows these; it never runs them. */
 export const Command = ({ label, command }: { label?: string; command: string }) => {
+  const t = useT()
   const [copied, setCopied] = useState(false)
   const copy = () => {
     void navigator.clipboard.writeText(command).then(() => {
@@ -281,8 +283,8 @@ export const Command = ({ label, command }: { label?: string; command: string })
         <button
           type="button"
           onClick={copy}
-          title="Copier la commande"
-          aria-label={`Copier la commande : ${command}`}
+          title={t.command.copy}
+          aria-label={t.command.copyThis(command)}
           className={cx(
             'shrink-0 rounded p-0.5',
             copied ? 'text-ok' : 'text-muted hover:text-text',

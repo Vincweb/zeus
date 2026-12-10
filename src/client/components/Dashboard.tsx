@@ -28,6 +28,8 @@ import {
 } from '../model'
 import { rememberHome } from '../recent'
 import { navigate } from '../router'
+import { currentT, useT } from '../i18n'
+import { serverText } from '../i18n/server'
 import { AccountsDialog } from './AccountsDialog'
 import { Archived } from './Archived'
 import { CloneAllDialog } from './CloneAllDialog'
@@ -66,7 +68,7 @@ const failure = (id: string, error: unknown): ActionResult => ({
   id,
   ok: false,
   outcome: 'failed',
-  message: error instanceof Error ? error.message : 'la requête a échoué',
+  message: error instanceof Error ? error.message : currentT().dashboard.requestFailed,
 })
 
 const Tab = ({
@@ -105,6 +107,7 @@ const Tab = ({
  * done to them, the tools and the stray folders. `workspace` is the account in view, from the URL.
  */
 export const Dashboard = ({ root, workspace }: { root: string; workspace: string | null }) => {
+  const t = useT()
   const queryClient = useQueryClient()
   // The first read and « Actualiser » ask GitHub again; the re-read after an action does not.
   const fresh = useRef(true)
@@ -196,7 +199,11 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
   const [choosingRepos, setChoosingRepos] = useState<Workspace | null>(null)
   const [savingRepos, setSavingRepos] = useState(false)
   const [reposError, setReposError] = useState<string | null>(null)
-  const [bulk, setBulk] = useState<{ label: string; done: number; total: number } | null>(null)
+  const [bulk, setBulk] = useState<{
+    label: 'update' | 'clone'
+    done: number
+    total: number
+  } | null>(null)
 
   const all = useMemo(
     () => withDetails(status.data?.repos ?? [], details.data?.details),
@@ -269,7 +276,7 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
 
   /** The same action on many repositories, a few at a time, each result landing on its own row. */
   const runAll = async (
-    label: string,
+    label: 'update' | 'clone',
     targets: RepoStatus[],
     parallel: number,
     action: (repo: RepoStatus) => Promise<ActionResult>,
@@ -291,13 +298,13 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
   // Only the clones GitHub is ahead of: the others have nothing to bring.
   const late = repos.filter(needsUpdate)
   const updateAll = () =>
-    runAll('Mise à jour', late, PARALLEL_UPDATES, (repo) => updateRepo(root, repo.id))
+    runAll('update', late, PARALLEL_UPDATES, (repo) => updateRepo(root, repo.id))
 
   /** Each missing repository goes where the server puts it: the folder of its account. */
   const cloneAll = () => {
     setConfirmingAll(false)
     setFilter('all')
-    return runAll('Clonage', missing, PARALLEL_CLONES, (repo) => cloneRepo(root, repo.id, null))
+    return runAll('clone', missing, PARALLEL_CLONES, (repo) => cloneRepo(root, repo.id, null))
   }
 
   const saveFollowed = async (hidden: string[]) => {
@@ -310,7 +317,7 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
         navigate(fleetPath(root), { replace: true })
       await refresh(true)
     } catch (error) {
-      setAccountsError(error instanceof Error ? error.message : 'la requête a échoué')
+      setAccountsError(error instanceof Error ? error.message : t.dashboard.requestFailed)
     } finally {
       setSavingAccounts(false)
     }
@@ -324,7 +331,7 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
       setChoosingRepos(null)
       await refresh()
     } catch (error) {
-      setReposError(error instanceof Error ? error.message : 'la requête a échoué')
+      setReposError(error instanceof Error ? error.message : t.dashboard.requestFailed)
     } finally {
       setSavingRepos(false)
     }
@@ -336,18 +343,18 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
     return (
       <div className="grid min-h-screen place-content-center px-6">
         <div className="max-w-lg rounded-xl border border-line bg-panel p-5 shadow-card">
-          <h1 className="text-[15px] font-semibold">Zeus n’a pas pu lire ce dossier</h1>
+          <h1 className="text-[15px] font-semibold">{t.dashboard.unreadable}</h1>
           <p className="mt-1 font-mono text-[12px] break-all text-muted">{root}</p>
           <p className="mt-2 text-[13px] text-danger">{status.error.message}</p>
           <div className="mt-4 flex gap-2">
             <Button onClick={() => void refresh(true)}>
-              <RefreshIcon /> Réessayer
+              <RefreshIcon /> {t.dashboard.retry}
             </Button>
             <Link
               to={WELCOME_PATH}
               className="inline-flex h-7 items-center rounded-md px-2.5 text-[12px] font-medium text-accent hover:underline"
             >
-              Choisir un autre dossier
+              {t.dashboard.chooseOther}
             </Link>
           </div>
         </div>
@@ -371,8 +378,8 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
         <div className="flex items-center gap-2.5">
           <Link
             to={WELCOME_PATH}
-            title="Accueil : choisir un dossier"
-            aria-label="Accueil : choisir un dossier"
+            title={t.nav.home}
+            aria-label={t.nav.home}
             className="grid size-8 place-content-center rounded-lg bg-text text-accent-fill"
           >
             <BoltIcon width="18" height="18" />
@@ -381,26 +388,28 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
             <div className="flex items-baseline gap-2">
               <h1 className="text-[17px] leading-5 font-semibold tracking-tight">{home.name}</h1>
               <Link to={WELCOME_PATH} className="text-[12px] text-accent hover:underline">
-                Changer de dossier
+                {t.nav.changeFolder}
               </Link>
             </div>
             <div className="text-[12px] break-all text-muted">
               <span className="font-mono text-[11.5px]">{home.label}</span>
-              {home.login && <> · connecté en tant que {home.login}</>}
+              {home.login && t.dashboard.signedInAs(home.login)}
             </div>
           </div>
         </div>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <span className="text-[12px] text-faint" aria-live="polite">
-            {bulk ? `${bulk.label} ${bulk.done}/${bulk.total}…` : `Lu à ${clock(generatedAt)}`}
+            {bulk
+              ? `${bulk.label === 'update' ? t.dashboard.bulkUpdate : t.dashboard.bulkClone} ${bulk.done}/${bulk.total}…`
+              : t.dashboard.readAt(clock(generatedAt))}
           </span>
           <Button
             onClick={toggleConsole}
             aria-expanded={consoleOpen}
-            title="Ce que le serveur de Zeus a lancé — clones, mises à jour, installations, outils — et ce qu’il a répondu"
+            title={t.dashboard.terminalTitle}
           >
             <TerminalIcon />
-            Terminal
+            {t.dashboard.terminal}
             {running.length > 0 && (
               <span className="inline-flex items-center gap-1 text-info">
                 <Spinner className="size-3" />
@@ -410,7 +419,7 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
             {unseenFailures > 0 && (
               <span
                 className="rounded-full bg-danger-soft px-1.5 text-[11px] text-danger"
-                title={`${unseenFailures} en échec depuis la dernière fois`}
+                title={t.dashboard.failedSince(unseenFailures)}
               >
                 {unseenFailures}
               </span>
@@ -418,16 +427,16 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
           </Button>
           <Button busy={status.isFetching && !bulk} onClick={() => void refresh(true)}>
             {!(status.isFetching && !bulk) && <RefreshIcon />}
-            Actualiser
+            {t.dashboard.refresh}
           </Button>
           {home.claude.connected && (
             <Button
               variant="primary"
               onClick={() => setClaudeOpen(true)}
-              title="Ce qu’une session Claude Code ouverte ici sait de la flotte, et le prompt qui la lance"
+              title={t.dashboard.claudeTitle}
             >
               <SparkIcon />
-              Piloter avec Claude
+              {t.dashboard.claude}
             </Button>
           )}
         </div>
@@ -439,7 +448,7 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
           className="mt-4 rounded-xl border border-warn/40 bg-warn-soft px-4 py-2.5 text-[12.5px] text-warn"
         >
           {warnings.map((warning) => (
-            <div key={warning}>{warning}</div>
+            <div key={warning}>{serverText(warning)}</div>
           ))}
         </div>
       )}
@@ -454,7 +463,7 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
         {accounts.length > 1 && (
           <Tab
             active={account === null}
-            label="Tous"
+            label={t.dashboard.all}
             count={all.length}
             onSelect={() => select_(null)}
           />
@@ -479,7 +488,7 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
           }}
           className="ml-1 text-[12px] text-accent hover:underline"
         >
-          Comptes suivis…
+          {t.dashboard.accounts}
         </button>
         {single && (
           <button
@@ -490,7 +499,7 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
             }}
             className="text-[12px] text-accent hover:underline"
           >
-            Repos suivis…
+            {t.dashboard.repos}
           </button>
         )}
       </div>
@@ -531,27 +540,32 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <label className="relative block w-full max-w-xs">
-          <span className="sr-only">Chercher un repo</span>
+          <span className="sr-only">{t.dashboard.search}</span>
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-faint" />
           <input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Chercher un repo, un langage, un dossier…"
+            placeholder={t.dashboard.searchPlaceholder}
             className="h-8 w-full rounded-md border border-line bg-panel pr-2 pl-8 text-[12.5px] text-text placeholder:text-faint"
           />
         </label>
         <span className="text-[12px] text-muted">
           {shown.length === repos.length
-            ? plural(repos.length, 'repo', 'repos')
-            : `${shown.length} sur ${plural(repos.length, 'repo', 'repos')}`}
+            ? plural(repos.length, t.dashboard.repo, t.dashboard.reposMany)
+            : t.dashboard.of(
+                shown.length,
+                plural(repos.length, t.dashboard.repo, t.dashboard.reposMany),
+              )}
           {archivedHere.length > 0 &&
-            ` · ${plural(archivedHere.length, 'archivé masqué', 'archivés masqués')}`}
-          {leftOut > 0 && ` · ${plural(leftOut, 'non suivi', 'non suivis')}`}
+            ` · ${plural(archivedHere.length, t.dashboard.archived, t.dashboard.archivedMany)}`}
+          {leftOut > 0 &&
+            ` · ${plural(leftOut, t.dashboard.notFollowed, t.dashboard.notFollowedMany)}`}
         </span>
         {details.isFetching && (
           <span className="inline-flex items-center gap-1.5 text-[12px] text-faint" role="status">
-            <Spinner /> CI et PR de {plural(pending, 'repo', 'repos')} en cours de lecture…
+            <Spinner />{' '}
+            {t.dashboard.reading(plural(pending, t.dashboard.repo, t.dashboard.reposMany))}
           </span>
         )}
         <span className="ml-auto">
@@ -562,12 +576,15 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
             onClick={() => void updateAll()}
             title={
               late.length > 0
-                ? `git fetch sur les ${plural(late.length, 'clone', 'clones')} en retard, puis avance rapide là où rien ne s’y oppose. Jamais de merge.`
-                : 'Rien à mettre à jour : aucun clone en vue n’est en retard sur GitHub'
+                ? t.dashboard.updateAllTitle(
+                    plural(late.length, t.dashboard.clone, t.dashboard.clonesMany),
+                  )
+                : t.dashboard.nothingToUpdate
             }
           >
             {bulk === null && <ArrowDownIcon />}
-            Tout mettre à jour{late.length > 0 && ` (${late.length})`}
+            {t.dashboard.updateAll}
+            {late.length > 0 && ` (${late.length})`}
           </Button>
         </span>
       </div>

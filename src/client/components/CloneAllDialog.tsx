@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { HomeInfo, RepoStatus, Workspace } from '../../shared/types'
 import { plural } from '../format'
 import { Button, DownloadIcon } from './ui'
+import { useT } from '../i18n'
 
 /** Beyond this many, cloning everything is a download worth a second thought. */
 const A_LOT = 25
@@ -23,6 +24,7 @@ export const CloneAllDialog = ({
   onCancel: () => void
   onConfirm: () => void
 }) => {
+  const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current
@@ -37,22 +39,17 @@ export const CloneAllDialog = ({
     >
       <div className="p-5">
         <h2 className="text-[15px] font-semibold">
-          Cloner {plural(missing.length, 'repo', 'repos')} de {account.login}
+          {t.cloneAll.title(
+            plural(missing.length, t.dashboard.repo, t.dashboard.reposMany),
+            account.login,
+          )}
         </h2>
         <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
-          Depuis GitHub, en{' '}
-          {home.cloneProtocol === 'https' ? 'HTTPS avec la connexion de gh' : 'SSH'}, trois à la
-          fois, dans{' '}
-          <span className="font-mono">
-            {home.name}/{account.folder}/
-          </span>
-          . Un dossier qui existe déjà n’est jamais écrasé : le repo est alors signalé en échec et
-          laissé tel quel.
+          {t.cloneAll.intro(home.cloneProtocol === 'https', `${home.name}/${account.folder}/`)}
         </p>
         {missing.length > A_LOT && (
           <p className="mt-2 rounded-md bg-warn-soft px-3 py-2 text-[12.5px] text-warn">
-            {missing.length} repos, c’est un téléchargement conséquent. Tu peux aussi cloner
-            seulement ceux dont tu as besoin, un par un.
+            {t.cloneAll.aLot(missing.length)}
           </p>
         )}
         <ul className="m-0 mt-3 max-h-64 list-none divide-y divide-line-soft overflow-y-auto rounded-lg border border-line p-0">
@@ -66,10 +63,10 @@ export const CloneAllDialog = ({
           ))}
         </ul>
         <div className="mt-5 flex justify-end gap-2">
-          <Button onClick={onCancel}>Annuler</Button>
+          <Button onClick={onCancel}>{t.common.cancel}</Button>
           <Button variant="primary" onClick={onConfirm}>
             <DownloadIcon />
-            Cloner {plural(missing.length, 'repo', 'repos')}
+            {t.cloneAll.clone(plural(missing.length, t.dashboard.repo, t.dashboard.reposMany))}
           </Button>
         </div>
       </div>

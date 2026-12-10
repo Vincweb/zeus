@@ -3,6 +3,7 @@ import type { HomeInfo } from '../../shared/types'
 import { orchestratorPrompt } from '../claudePrompt'
 import { ClaudeActions } from './ClaudeActions'
 import { Button, SparkIcon } from './ui'
+import { useT } from '../i18n'
 
 /**
  * Driving the fleet from Claude, explained in a window: what a session opened on this folder can
@@ -18,6 +19,7 @@ export const ClaudeDialog = ({
   home: HomeInfo
   onClose: () => void
 }) => {
+  const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current
@@ -34,44 +36,30 @@ export const ClaudeDialog = ({
       <div className="p-5">
         <h2 id="claude-title" className="flex items-center gap-2 text-[15px] font-semibold">
           <SparkIcon className="text-accent" />
-          Piloter avec Claude
+          {t.claudeDialog.title}
         </h2>
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
-          Ce dossier est branché à Claude Code :{' '}
-          {home.claude.scope === 'project' ? (
-            <>
-              son <span className="font-mono">.mcp.json</span> déclare
-            </>
-          ) : (
-            <>
-              <span className="font-mono">~/.claude.json</span> déclare,{' '}
-              {home.claude.scope === 'user' ? 'pour tous tes dossiers' : 'pour ce dossier'},
-            </>
-          )}{' '}
-          le serveur MCP de Zeus. Une session ouverte ici lui demande où travailler, puis ouvre une
-          session dans le repo concerné.
+          {t.claudeDialog.wired(home.claude.scope)}
         </p>
         <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0 text-[12.5px] text-muted">
           <li>
-            <span className="font-medium text-text">Ce qu’il sait</span> — les comptes et leurs
-            repos, le chemin de chaque clone, lesquels sont en retard, modifiés ou prêts, la CI, les
-            outils en place.
+            <span className="font-medium text-text">{t.claudeDialog.knowsTitle}</span> —{' '}
+            {t.claudeDialog.knows}
           </li>
           <li>
-            <span className="font-medium text-text">Ce qu’il fait quand tu le lui demandes</span> —
-            mettre à jour (avance rapide seulement), cloner, remettre un clone propre sur sa branche
-            par défaut, lancer un premier audit code-atlas, installer un outil.
+            <span className="font-medium text-text">{t.claudeDialog.doesTitle}</span> —{' '}
+            {t.claudeDialog.does}
           </li>
           <li>
-            <span className="font-medium text-text">Ce qu’il ne fait pas</span> — analyser un projet
-            : pour ça, il travaille dans le repo, avec ses propres outils.
+            <span className="font-medium text-text">{t.claudeDialog.doesNotTitle}</span> —{' '}
+            {t.claudeDialog.doesNot}
           </li>
         </ul>
         <div className="mt-4 rounded-xl border border-line bg-raised p-4">
           <ClaudeActions root={root} prompt={orchestratorPrompt(home)} />
         </div>
         <div className="mt-5 flex justify-end">
-          <Button onClick={() => ref.current?.close()}>Fermer</Button>
+          <Button onClick={() => ref.current?.close()}>{t.common.close}</Button>
         </div>
       </div>
     </dialog>

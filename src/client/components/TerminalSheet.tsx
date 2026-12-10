@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { JournalEntry } from '../../shared/types'
 import { Console } from './Console'
 import { Button, CrossIcon, TerminalIcon } from './ui'
+import { useT } from '../i18n'
 
 /**
  * Zeus's terminal: the journal of its server, in a window that comes up from the bottom of the
@@ -23,6 +24,7 @@ export const TerminalSheet = ({
   onDismiss: (id: number | 'finished') => void
   onClose: () => void
 }) => {
+  const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current
@@ -45,16 +47,16 @@ export const TerminalSheet = ({
         <header className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-line px-4 py-2.5">
           <TerminalIcon className="text-muted" />
           <h2 id="terminal-title" className="text-[14px] font-semibold">
-            Terminal
+            {t.console.title}
           </h2>
-          <span className="hidden text-[12px] text-faint sm:inline">
-            ce que le serveur de Zeus a lancé, et ce qu’il a répondu
-          </span>
+          <span className="hidden text-[12px] text-faint sm:inline">{t.console.subtitle}</span>
           <span className="ml-auto flex items-center gap-1.5">
             {ended > 0 && (
-              <Button onClick={() => onDismiss('finished')}>Fermer les terminés ({ended})</Button>
+              <Button onClick={() => onDismiss('finished')}>
+                {t.console.closeFinished(ended)}
+              </Button>
             )}
-            <Button onClick={() => ref.current?.close()} aria-label="Fermer le terminal">
+            <Button onClick={() => ref.current?.close()} aria-label={t.console.closeTerminal}>
               <CrossIcon />
             </Button>
           </span>

@@ -1,6 +1,7 @@
 import type { ArchivedRepo, Workspace } from '../../shared/types'
 import { ago } from '../format'
 import { Badge, Fold, LockIcon } from './ui'
+import { useT } from '../i18n'
 
 /**
  * The archived repositories the table leaves out: read-only on GitHub and not cloned here, so
@@ -14,15 +15,13 @@ export const Archived = ({
   archived: ArchivedRepo[]
   accounts: Workspace[]
 }) => {
+  const t = useT()
   if (archived.length === 0) return null
   const labels = new Map(accounts.map((account) => [account.login, account.label]))
   return (
     <section>
-      <Fold id="archived-title" title="Repos archivés" count={archived.length}>
-        <p className="text-[12.5px] text-muted">
-          En lecture seule sur GitHub et pas clonés ici, donc hors du tableau. Un archivé qui a un
-          clone y reste.
-        </p>
+      <Fold id="archived-title" title={t.archived.title} count={archived.length}>
+        <p className="text-[12.5px] text-muted">{t.archived.intro}</p>
         <ul className="m-0 mt-3 list-none divide-y divide-line-soft rounded-xl border border-line bg-panel p-0 shadow-card">
           {archived.map((repo) => (
             <li key={repo.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
@@ -35,14 +34,12 @@ export const Archived = ({
                 {repo.name}
               </a>
               {repo.isPrivate && (
-                <span title="Repo privé" className="text-faint">
+                <span title={t.repoTable.private} className="text-faint">
                   <LockIcon width="12" height="12" />
                 </span>
               )}
               {labels.has(repo.workspace) && (
-                <Badge title="Le compte GitHub qui possède ce repo">
-                  {labels.get(repo.workspace)}
-                </Badge>
+                <Badge title={t.repoTable.ownerTitle}>{labels.get(repo.workspace)}</Badge>
               )}
               {repo.language && <span className="text-[11.5px] text-muted">{repo.language}</span>}
               <span className="min-w-0 flex-1 truncate text-[12px] text-faint">
@@ -50,7 +47,7 @@ export const Archived = ({
               </span>
               {repo.pushedAt && (
                 <span className="text-[11.5px] whitespace-nowrap text-faint">
-                  dernier push {ago(repo.pushedAt)}
+                  {t.archived.pushed(ago(repo.pushedAt))}
                 </span>
               )}
             </li>

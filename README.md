@@ -42,7 +42,9 @@ Zeus asks for one thing — **the parent folder** of your projects — and reads
 it lives: your accounts from `gh`, your repositories from GitHub, your clones from a scan of that
 folder. There is nothing to list and nothing to sort, so there is nothing to keep in step.
 
-The page and the command line speak French for now.
+The page speaks English and French — a switch at the bottom of the page, remembered by the
+browser, which follows the browser's language at first. The command line and the MCP server speak
+English.
 
 ## Install
 
@@ -123,10 +125,10 @@ It can stay empty. `.zeus/config.json`, optional, holds only what nobody else ca
 ```
 
 - **hiddenOwners** — accounts `gh` sees and this folder leaves out. Also set from the page
-  (« Comptes suivis… »).
+  (“Followed accounts…”).
 - **followedRepos** — for an account whose repositories are not all followed, the ones that are.
   An account not named here is followed whole, repositories to come included. Also set from the
-  page (« Repos suivis… »).
+  page (“Followed repos…”).
 - **folders** — the folder new clones of an account go to, when it is not the account's name.
 - **tools** — cross-project tools on top of the default ones (Claude Code, code-atlas,
   claude-context-viewer); a tool that reuses the `id` of a default one replaces it.
@@ -145,7 +147,7 @@ It can stay empty. `.zeus/config.json`, optional, holds only what nobody else ca
   says what to run (`gh auth login`): it signs nobody in.
 - **The fleet** — in the header, Zeus's terminal and a window on driving the fleet from Claude;
   then one tab per workspace, six figures that filter, the tools folded beneath them, and the table
-  of repositories grouped by folder — with « Tout mettre à jour » above it, and a code-atlas column
+  of repositories grouped by folder — with “Update all” above it, and a code-atlas column
   where it is set up. At the end, two folded lists: the other git folders found under the root —
   without a remote, outside GitHub, from another account, not followed, no longer listed by GitHub —
   each with its reason, and the archived repositories that are not cloned.
@@ -194,11 +196,11 @@ readable — and leaves `package.json` and the lockfile modified, to commit in t
 Detection (`detect`): `files` or `dependency` in a clone, `plugin` among the plugins Claude Code
 has installed, `command` on the `PATH`.
 
-**« Lancer »** starts the tool under Zeus — the `detect.command` of a machine-wide tool, in the
+**“Run”** starts the tool under Zeus — the `detect.command` of a machine-wide tool, in the
 parent folder; `npx <package>` for a project's tool, in a clone that depends on it — and Zeus's
 terminal (a button at the top of the page, a window that comes up from the bottom) shows what it
 prints, opens the page it serves, and stops it. On macOS, the terminal icon opens it in Terminal
-instead. Claude Code is not launched from its card: « Piloter avec Claude » opens a session in the
+instead. Claude Code is not launched from its card: “Drive with Claude” opens a session in the
 app. The line comes from the recipe — a `run` written in the config is only shown, to copy. Tools
 started from the page stop with Zeus.
 
@@ -208,9 +210,9 @@ is over can be closed.
 
 Where code-atlas is set up, the list of repositories shows the score it **recorded** — its baseline,
 `.code-atlas/baseline.json`, accepted on a given day — not a measure taken now. While code-atlas
-runs under Zeus (« Lancer » on its card), that score is a link: it opens the clone in code-atlas's
+runs under Zeus (“Run” on its card), that score is a link: it opens the clone in code-atlas's
 page, at the address code-atlas announced. A clone that is an npm project with no score yet gets
-« Auditer » instead: Zeus runs `code-atlas --update-baseline --skip-commands` there — what
+“Audit” instead: Zeus runs `code-atlas --update-baseline --skip-commands` there — what
 code-atlas's own page does at its first analysis, static rules only — and the score shows once
 `.code-atlas/baseline.json` is written, a file to commit. A recorded baseline is never replaced.
 
@@ -293,7 +295,7 @@ fast-forward. Never a merge, a rebase or a stash:
 Untracked files do not stand in the way: git itself refuses the fast-forward if they were about to
 be overwritten.
 
-A clone that is not on its default branch shows « Revenir sur main » under its branch: a fetch,
+A clone that is not on its default branch shows “Back to main” under its branch: a fetch,
 `git switch` to the branch GitHub names as default (or `origin/HEAD` until GitHub has said), then the
 same fast-forward. It is only offered on a clone with nothing uncommitted, untracked files included,
 and the branch it leaves keeps its commits.
@@ -317,7 +319,7 @@ The page can run `git clone` and `git fetch`: it obeys only itself.
   holds for that tool, in a clone it found itself.
 - A tool started from the page runs without a shell or a stdin, in a process group of its own that
   is stopped with the server.
-- The one exception to « no shell »: opening a tool in Terminal, in plain sight, on a line built
+- The one exception to “no shell”: opening a tool in Terminal, in plain sight, on a line built
   from that same recipe; the folder and the words reach it as arguments, quoted by macOS.
 - Zeus keeps no token, creates no repository and pushes nothing.
 

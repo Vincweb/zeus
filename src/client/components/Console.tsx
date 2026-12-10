@@ -2,20 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import type { JournalEntry } from '../../shared/types'
 import { fetchJournalLines } from '../api'
 import { clock } from '../format'
+import { useT } from '../i18n'
+import { serverText } from '../i18n/server'
 import { Badge, Button, CheckIcon, CrossIcon, Spinner, cx, type Tone } from './ui'
 
-const STATES: Record<JournalEntry['state'], { label: string; tone: Tone }> = {
-  running: { label: 'En cours', tone: 'info' },
-  ok: { label: 'Terminé', tone: 'ok' },
-  failed: { label: 'En échec', tone: 'danger' },
-  stopped: { label: 'Arrêté', tone: 'neutral' },
+const STATE_TONES: Record<JournalEntry['state'], Tone> = {
+  running: 'info',
+  ok: 'ok',
+  failed: 'danger',
+  stopped: 'neutral',
 }
 
-const KINDS: Record<JournalEntry['kind'], string> = {
-  zeus: 'Serveur',
-  action: 'Action',
-  tool: 'Outil',
-}
+/** A line Zeus wrote itself — `→ what came of it` — is put in the page's language. */
+const lineOf = (line: string) => (line.startsWith('→ ') ? `→ ${serverText(line.slice(2))}` : line)
 
 const StateMark = ({ state }: { state: JournalEntry['state'] }) =>
   state === 'running' ? (
@@ -101,6 +100,7 @@ export const Console = ({
   /** Closes an entry that is over. */
   onDismiss: (id: number) => void
 }) => {
+  const t = useT()
   const current = entries.find((entry) => entry.id === selected) ?? entries[0] ?? null
   const lines = useLines(current)
   const output = useRef<HTMLPreElement>(null)
@@ -114,12 +114,7 @@ export const Console = ({
   }, [lines.length, current?.id])
 
   if (!current) {
-    return (
-      <p className="px-4 py-6 text-center text-[12.5px] text-muted">
-        Rien pour l’instant : les clones, les mises à jour, les installations et les outils lancés
-        d’ici s’affichent ici, avec ce qu’ils écrivent.
-      </p>
-    )
+    return <p className="px-4 py-6 text-center text-[12.5px] text-muted">{t.console.empty}</p>
   }
 
   return (
@@ -143,9 +138,11 @@ export const Console = ({
                 <StateMark state={entry.state} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[12.5px] font-medium">{entry.title}</span>
+                <span className="block truncate text-[12.5px] font-medium">
+                  {serverText(entry.title)}
+                </span>
                 <span className="block truncate text-[11px] text-faint">
-                  {KINDS[entry.kind]} · {clock(entry.startedAt)}
+                  {t.console.kinds[entry.kind]} · {clock(entry.startedAt)}
                   {entry.kind !== 'zeus' && ` · ${lasted(entry, now)}`}
                 </span>
               </span>
@@ -154,8 +151,8 @@ export const Console = ({
               <button
                 type="button"
                 onClick={() => onDismiss(entry.id)}
-                title="Fermer"
-                aria-label={`Fermer ${entry.title}`}
+                title={t.console.close}
+                aria-label={t.console.closeEntry(serverText(entry.title))}
                 className="m-1 shrink-0 rounded p-1 text-faint opacity-60 group-hover:opacity-100 hover:bg-line-soft hover:text-text focus-visible:opacity-100"
               >
                 <CrossIcon width="11" height="11" />
@@ -165,11 +162,11 @@ export const Console = ({
         ))}
       </ul>
 
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Sortie">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={t.console.output}>
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-line px-3 py-2">
-          <span className="text-[13px] font-semibold">{current.title}</span>
+          <span className="text-[13px] font-semibold">{serverText(current.title)}</span>
           {current.kind !== 'zeus' && (
-            <Badge tone={STATES[current.state].tone}>{STATES[current.state].label}</Badge>
+            <Badge tone={STATE_TONES[current.state]}>{t.console.states[current.state]}</Badge>
           )}
           {current.where && (
             <span className="font-mono text-[11.5px] text-faint">{current.where}</span>
@@ -182,14 +179,14 @@ export const Console = ({
                 rel="noreferrer"
                 className="inline-flex h-7 items-center rounded-md px-2.5 text-[12px] font-medium text-accent hover:underline"
               >
-                Ouvrir {current.url.replace(/^https?:\/\//, '')}
+                {t.console.open(current.url.replace(/^https?:\/\//, ''))}
               </a>
             )}
             {current.kind === 'tool' && current.state === 'running' && (
-              <Button onClick={() => onStop(current.id)}>Arrêter</Button>
+              <Button onClick={() => onStop(current.id)}>{t.console.stop}</Button>
             )}
             {current.kind !== 'zeus' && current.state !== 'running' && (
-              <Button onClick={() => onDismiss(current.id)}>Fermer</Button>
+              <Button onClick={() => onDismiss(current.id)}>{t.console.close}</Button>
             )}
           </span>
         </div>
@@ -207,7 +204,7 @@ export const Console = ({
           }}
           className="m-0 min-h-0 flex-1 overflow-auto bg-bg px-3 py-2 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-text"
         >
-          {lines.length > 0 ? lines.join('\n') : current.state === 'running' ? '…' : ''}
+          {lines.length > 0 ? lines.map(lineOf).join('\n') : current.state === 'running' ? '…' : ''}
         </pre>
       </section>
     </div>

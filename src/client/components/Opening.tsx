@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { WELCOME_PATH } from '../../shared/routes'
 import { checkHome } from '../api'
 import { useRecentHomes } from '../recent'
+import { useT } from '../i18n'
 import { BoltIcon, Link, cx } from './ui'
 
 /** After this long, the screen admits the wait: GitHub usually answers in five seconds or so. */
@@ -55,6 +56,7 @@ const Source = ({ label, detail }: { label: string; detail: string | null }) => 
  * The name comes from the marker alone, which answers at once, or from what this browser remembers.
  */
 export const Opening = ({ root }: { root: string }) => {
+  const t = useT()
   const remembered = useRecentHomes().find((recent) => recent.root === root)
   // A folder that cannot be described fails the status too, and that screen says why.
   const described = useQuery({ queryKey: ['home', root], queryFn: () => checkHome(root) })
@@ -70,8 +72,8 @@ export const Opening = ({ root }: { root: string }) => {
         <div className="flex items-center gap-2.5">
           <Link
             to={WELCOME_PATH}
-            title="Accueil : choisir un dossier"
-            aria-label="Accueil : choisir un dossier"
+            title={t.nav.home}
+            aria-label={t.nav.home}
             className="grid size-8 place-content-center rounded-lg bg-text text-accent-fill"
           >
             <BoltIcon width="18" height="18" />
@@ -84,7 +86,7 @@ export const Opening = ({ root }: { root: string }) => {
                 <h1 className="text-[17px] leading-5 font-semibold tracking-tight">{name}</h1>
               )}
               <Link to={WELCOME_PATH} className="text-[12px] text-accent hover:underline">
-                Changer de dossier
+                {t.nav.changeFolder}
               </Link>
             </div>
             <div className="mt-0.5 text-[12px] break-all text-muted">
@@ -112,28 +114,24 @@ export const Opening = ({ root }: { root: string }) => {
             </span>
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-[16px] font-semibold tracking-tight">
-              Zeus fait le tour de ta flotte…
-            </h2>
+            <h2 className="text-[16px] font-semibold tracking-tight">{t.opening.title}</h2>
             <div className="mt-2 flex flex-col gap-1.5">
               <Source
                 label="GitHub"
                 detail={
                   accounts.length > 0
-                    ? `les repos de ${accounts.join(', ')}`
-                    : 'tes comptes, et les repos de chacun'
+                    ? t.opening.reposOf(accounts.join(', '))
+                    : t.opening.yourAccounts
                 }
               />
               <Source
-                label="Cette machine"
-                detail={label === null ? null : `les clones sous ${label}`}
+                label={t.opening.machine}
+                detail={label === null ? null : t.opening.clonesUnder(label)}
               />
             </div>
           </div>
           <p className="max-w-[30ch] text-[12.5px] leading-relaxed text-muted">
-            {slow
-              ? 'GitHub met plus de temps que d’habitude à répondre. Zeus attend sa réponse.'
-              : 'Quelques secondes : le temps que GitHub réponde. Rien n’est modifié pendant la lecture.'}
+            {slow ? t.opening.slow : t.opening.wait}
           </p>
         </div>
         <div className="h-[3px] overflow-hidden bg-line-soft" aria-hidden="true">

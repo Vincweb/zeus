@@ -6,6 +6,8 @@ import { checkHome, fetchHomes } from '../../api'
 import { ago, plural } from '../../format'
 import { forgetHome, useRecentHomes, type RecentHome } from '../../recent'
 import { navigate } from '../../router'
+import { currentT, useT } from '../../i18n'
+import { serverText } from '../../i18n/server'
 import { ArrowRightIcon, Badge, Button, CloseIcon, FolderIcon, Link, Spinner, cx } from '../ui'
 
 type Entry = { candidate: HomeCandidate; recent: RecentHome | undefined }
@@ -14,9 +16,10 @@ type Entry = { candidate: HomeCandidate; recent: RecentHome | undefined }
 const order = (a: Entry, b: Entry) =>
   Number(b.candidate.isLaunch) - Number(a.candidate.isLaunch) ||
   (b.recent?.openedAt ?? '').localeCompare(a.recent?.openedAt ?? '') ||
-  a.candidate.label.localeCompare(b.candidate.label, 'fr')
+  a.candidate.label.localeCompare(b.candidate.label, currentT().locale)
 
 const Card = ({ candidate, recent }: Entry) => {
+  const t = useT()
   const broken = candidate.error !== null
   const accounts = recent?.accounts ?? []
   const body = (
@@ -34,8 +37,8 @@ const Card = ({ candidate, recent }: Entry) => {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-[15px] font-semibold">{candidate.name}</span>
-            {candidate.isLaunch && <Badge tone="accent">Lancé ici</Badge>}
-            {recent && !candidate.isLaunch && <Badge>Ouvert {ago(recent.openedAt)}</Badge>}
+            {candidate.isLaunch && <Badge tone="accent">{t.homes.launchedHere}</Badge>}
+            {recent && !candidate.isLaunch && <Badge>{t.homes.opened(ago(recent.openedAt))}</Badge>}
           </div>
           <div className="mt-0.5 truncate font-mono text-[11.5px] text-muted">
             {candidate.label}
@@ -44,11 +47,15 @@ const Card = ({ candidate, recent }: Entry) => {
       </div>
       {accounts.length > 0 && (
         <div className="mt-3 text-[12.5px] text-muted">
-          {plural(accounts.length, 'workspace', 'workspaces')} :{' '}
-          <span className="font-medium text-text">{accounts.join(', ')}</span>
+          {plural(accounts.length, t.homes.workspaces, t.homes.workspacesMany)}
+          {t.colon} <span className="font-medium text-text">{accounts.join(', ')}</span>
         </div>
       )}
-      {broken && <p className="mt-2 text-[12px] text-danger">{candidate.error}</p>}
+      {broken && (
+        <p className="mt-2 text-[12px] text-danger">
+          {candidate.error && serverText(candidate.error)}
+        </p>
+      )}
     </>
   )
   return (
@@ -64,7 +71,7 @@ const Card = ({ candidate, recent }: Entry) => {
         >
           {body}
           <span className="mt-3 inline-flex items-center gap-1 text-[12px] font-medium text-accent">
-            Ouvrir <ArrowRightIcon width="12" height="12" />
+            {t.homes.open} <ArrowRightIcon width="12" height="12" />
           </span>
         </Link>
       )}
@@ -72,8 +79,8 @@ const Card = ({ candidate, recent }: Entry) => {
         <button
           type="button"
           onClick={() => forgetHome(candidate.root)}
-          title="Oublier ce dossier — rien n’est supprimé sur le disque"
-          aria-label={`Oublier le dossier ${candidate.name}`}
+          title={t.homes.forgetTitle}
+          aria-label={t.homes.forgetLabel(candidate.name)}
           className={cx(
             'absolute top-2.5 right-2.5 grid size-6 place-content-center rounded-md text-faint hover:bg-line-soft hover:text-text',
             !broken && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
@@ -88,6 +95,7 @@ const Card = ({ candidate, recent }: Entry) => {
 
 /** A typed path, checked by the server before the page goes there. */
 const OpenByPath = () => {
+  const t = useT()
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
@@ -99,7 +107,7 @@ const OpenByPath = () => {
     checkHome(value)
       .then((candidate) => navigate(fleetPath(candidate.root)))
       .catch((reason: unknown) =>
-        setError(reason instanceof Error ? reason.message : 'la vérification a échoué'),
+        setError(reason instanceof Error ? reason.message : t.homes.checkFailed),
       )
       .finally(() => setChecking(false))
   }
@@ -107,14 +115,14 @@ const OpenByPath = () => {
   return (
     <form onSubmit={submit} noValidate>
       <label htmlFor="home-path" className="text-[12px] font-medium text-muted">
-        Ouvrir un autre dossier
+        {t.homes.openOther}
       </label>
       <div className="mt-1 flex gap-2">
         <input
           id="home-path"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder="~/Projets"
+          placeholder={t.homes.pathPlaceholder}
           spellCheck={false}
           autoComplete="off"
           aria-invalid={error !== null}
@@ -128,14 +136,14 @@ const OpenByPath = () => {
           className="h-8"
           disabled={value.trim() === ''}
         >
-          Ouvrir
+          {t.homes.open}
         </Button>
       </div>
       <p
         id="home-path-help"
         className={cx('mt-1.5 text-[12px]', error ? 'text-danger' : 'text-faint')}
       >
-        {error ?? 'Un dossier que Zeus suit déjà, ou n’importe quel dossier à l’intérieur.'}
+        {error ?? t.homes.pathHelp}
       </p>
     </form>
   )
@@ -146,6 +154,7 @@ const OpenByPath = () => {
  * for any other.
  */
 export const Homes = () => {
+  const t = useT()
   const recents = useRecentHomes()
   const remembered = recents.map((recent) => recent.root)
   const homes = useQuery({
@@ -173,21 +182,19 @@ export const Homes = () => {
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="homes-title" className="text-[20px] font-semibold tracking-tight">
-          Tes dossiers de projets
+          {t.homes.title}
         </h2>
-        <p className="text-[12.5px] text-muted">
-          Un dossier parent, tes comptes GitHub dedans : un workspace par compte.
-        </p>
+        <p className="text-[12.5px] text-muted">{t.homes.subtitle}</p>
       </div>
 
       {here && homes.data?.launch === null && !here.isHome && (
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-accent-fill bg-accent-soft px-4 py-3.5">
           <div className="min-w-0 flex-1">
-            <div className="text-[14px] font-semibold">Zeus ne suit pas encore ce dossier</div>
+            <div className="text-[14px] font-semibold">{t.homes.notFollowed}</div>
             <div className="mt-0.5 truncate font-mono text-[12px] text-muted">{here.label}</div>
             {here.clones > 0 && (
               <div className="mt-0.5 text-[12.5px] text-muted">
-                {plural(here.clones, 'dossier git trouvé', 'dossiers git trouvés')} dedans.
+                {plural(here.clones, t.homes.gitFound, t.homes.gitFoundMany)} {t.homes.inside}
               </div>
             )}
           </div>
@@ -195,14 +202,14 @@ export const Homes = () => {
             to={setupPath(here.dir)}
             className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent-fill px-3.5 text-[13px] font-medium text-on-accent hover:brightness-105"
           >
-            Le suivre <ArrowRightIcon width="12" height="12" />
+            {t.homes.follow} <ArrowRightIcon width="12" height="12" />
           </Link>
         </div>
       )}
 
       {homes.isPending ? (
         <div className="mt-4 flex items-center gap-2 text-muted">
-          <Spinner /> Recherche des dossiers…
+          <Spinner /> {t.homes.searching}
         </div>
       ) : homes.isError ? (
         <p role="alert" className="mt-4 text-[13px] text-danger">
@@ -210,8 +217,7 @@ export const Homes = () => {
         </p>
       ) : entries.length === 0 ? (
         <div className="mt-4 rounded-xl border border-dashed border-line bg-panel px-5 py-6 text-[13px] text-muted">
-          Aucun dossier suivi pour l’instant. Choisis le dossier parent de tes projets, ou ouvre-en
-          un par son chemin.
+          {t.homes.none}
         </div>
       ) : (
         <ul className="m-0 mt-4 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
@@ -224,16 +230,13 @@ export const Homes = () => {
       <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-5 border-t border-line pt-5 md:grid-cols-2">
         <OpenByPath />
         <div>
-          <div className="text-[12px] font-medium text-muted">Nouveau dossier</div>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
-            Zeus vérifie la machine, te demande le dossier parent de tes projets, et retrouve tes
-            comptes GitHub tout seul.
-          </p>
+          <div className="text-[12px] font-medium text-muted">{t.homes.newFolder}</div>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{t.homes.newFolderText}</p>
           <Link
             to={setupPath()}
             className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-panel px-3 text-[12.5px] font-medium hover:bg-raised"
           >
-            Choisir un dossier <ArrowRightIcon width="12" height="12" />
+            {t.homes.choose} <ArrowRightIcon width="12" height="12" />
           </Link>
         </div>
       </div>

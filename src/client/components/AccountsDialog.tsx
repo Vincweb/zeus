@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Workspace } from '../../shared/types'
 import { Badge, Button } from './ui'
+import { useT } from '../i18n'
 
 /**
  * Which accounts this root follows. Every account `gh` can see is a workspace by default; this
@@ -21,6 +22,7 @@ export const AccountsDialog = ({
   onCancel: () => void
   onSave: (hidden: string[]) => void
 }) => {
+  const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   const [hidden, setHidden] = useState<ReadonlySet<string>>(
     new Set(accounts.filter((account) => account.hidden).map((account) => account.login)),
@@ -50,11 +52,8 @@ export const AccountsDialog = ({
         }}
         className="p-5"
       >
-        <h2 className="text-[15px] font-semibold">Comptes suivis</h2>
-        <p className="mt-1 text-[12.5px] leading-relaxed text-muted">
-          Chaque compte GitHub que ton <span className="font-mono">gh</span> voit est un workspace.
-          Décoche ceux que tu ne veux pas dans ce dossier.
-        </p>
+        <h2 className="text-[15px] font-semibold">{t.accountsDialog.title}</h2>
+        <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{t.accountsDialog.intro}</p>
         <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
           {accounts.map((account) => (
             <li key={account.login}>
@@ -66,7 +65,9 @@ export const AccountsDialog = ({
                   className="size-4 accent-[var(--color-accent-fill)]"
                 />
                 <span className="text-[13.5px] font-medium">{account.login}</span>
-                <Badge>{account.kind === 'user' ? 'Ton compte' : 'Organisation'}</Badge>
+                <Badge>
+                  {account.kind === 'user' ? t.setup.yourAccount : t.setup.organization}
+                </Badge>
               </label>
             </li>
           ))}
@@ -77,9 +78,9 @@ export const AccountsDialog = ({
           </p>
         )}
         <div className="mt-5 flex justify-end gap-2">
-          <Button onClick={onCancel}>Annuler</Button>
+          <Button onClick={onCancel}>{t.common.cancel}</Button>
           <Button variant="primary" type="submit" busy={saving}>
-            Enregistrer
+            {t.reposDialog.save}
           </Button>
         </div>
       </form>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { openInClaude } from '../api'
+import { useT } from '../i18n'
 import { Button, SparkIcon } from './ui'
 
 /**
@@ -7,6 +8,7 @@ import { Button, SparkIcon } from './ui'
  * or copied, for any other assistant. The prompt can always be read first.
  */
 export const ClaudeActions = ({ root, prompt }: { root: string; prompt: string }) => {
+  const t = useT()
   const [copied, setCopied] = useState(false)
   const [shown, setShown] = useState(false)
   const [launch, setLaunch] = useState<'idle' | 'pending' | 'done'>('idle')
@@ -22,7 +24,7 @@ export const ClaudeActions = ({ root, prompt }: { root: string; prompt: string }
       })
       .catch((reason: unknown) => {
         setLaunch('idle')
-        setError(reason instanceof Error ? reason.message : 'la requête a échoué')
+        setError(reason instanceof Error ? reason.message : t.common.requestFailed)
       })
   }
   const copy = () => {
@@ -37,11 +39,11 @@ export const ClaudeActions = ({ root, prompt }: { root: string; prompt: string }
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="primary" busy={launch === 'pending'} onClick={launchClaude}>
           {launch !== 'pending' && <SparkIcon />}
-          {launch === 'done' ? 'Ouvert dans Claude' : 'Ouvrir dans Claude'}
+          {launch === 'done' ? t.claudeActions.opened : t.claudeActions.open}
         </Button>
-        <Button onClick={copy}>{copied ? 'Copié' : 'Copier le prompt'}</Button>
+        <Button onClick={copy}>{copied ? t.claudeActions.copied : t.claudeActions.copy}</Button>
         <Button onClick={() => setShown((on) => !on)} aria-expanded={shown}>
-          {shown ? 'Masquer le prompt' : 'Voir le prompt'}
+          {shown ? t.claudeActions.hide : t.claudeActions.show}
         </Button>
       </div>
       {error && (
@@ -49,10 +51,7 @@ export const ClaudeActions = ({ root, prompt }: { root: string; prompt: string }
           {error}
         </p>
       )}
-      <p className="text-[11.5px] text-faint">
-        Ouvre une nouvelle session dans l’app Claude, sur ce dossier. Le prompt est rempli, jamais
-        envoyé : tu le relis et tu l’envoies toi-même.
-      </p>
+      <p className="text-[11.5px] text-faint">{t.claudeActions.help}</p>
       {shown && (
         <pre className="max-h-72 overflow-auto rounded-lg border border-line bg-line-soft p-3 font-mono text-[11.5px] leading-5 whitespace-pre-wrap text-text">
           {prompt}
