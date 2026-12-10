@@ -105,7 +105,9 @@ const main = async (argv: string[]): Promise<number | null> => {
 
   // A root named by hand is that folder or nothing; otherwise the nearest one above here.
   const named = valueOf(argv, '-r', '--root') ?? process.env.ZEUS_ROOT
-  const root = named ? path.resolve(expandTilde(named)) : findHome(process.cwd())
+  // Claude Code tells the servers it starts the folder of the session, whatever their own cwd.
+  const start = (command === 'mcp' && process.env.CLAUDE_PROJECT_DIR) || process.cwd()
+  const root = named ? path.resolve(expandTilde(named)) : findHome(start)
 
   if (command === undefined || command === 'serve') {
     // Read once before binding, so a broken config fails here rather than on the first request.
@@ -130,7 +132,7 @@ const main = async (argv: string[]): Promise<number | null> => {
   if (command === 'mcp') {
     // Started even outside a root: the tools then say what is missing, which a client that only
     // sees a dead server could not.
-    serveMcp({ root, cwd: process.cwd(), version })
+    serveMcp({ root, cwd: start, version })
     return null
   }
 

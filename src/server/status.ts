@@ -382,7 +382,7 @@ export const collectStatus = async (
       folders: [...folders].sort(),
       cloneProtocol: protocol,
       statusCommand: statusCommandFor(home.root),
-      claude: { ...readClaudeLink(home.root), connectCommand: connectCommand(home.root) },
+      claude: { ...readClaudeLink(home.root), connectCommand: connectCommand() },
       terminal: canOpenTerminal(),
       version,
     },

@@ -245,20 +245,19 @@ dependencies, an audit — code-atlas computes them, and Zeus gathers them.
 
 ## Working with Claude Code
 
-Zeus plugs into Claude Code as an MCP server: a session opened **on the parent folder** then knows
-the fleet, instead of rebuilding it with `git` and `gh`.
+Zeus plugs into Claude Code as an MCP server: a session opened **on the parent folder**, or in a
+clone beneath it, then knows the fleet, instead of rebuilding it with `git` and `gh`.
 
 ```sh
-claude mcp add -s project zeus -- npx -y --@vincweb:registry=https://registry.npmjs.org @vincweb/zeus mcp
+claude mcp add -s user zeus -- npx -y --@vincweb:registry=https://registry.npmjs.org @vincweb/zeus mcp
 ```
 
-The registry is named on purpose: the command then works on any machine, whatever its `~/.npmrc`.
-`-s project` writes `.mcp.json` in the folder it is typed in — run it in the parent folder itself,
-since Claude Code reads only the `.mcp.json` of the folder a session opens on. A server declared
-for every folder (`-s user`) or for this one (`-s local`, in `~/.claude.json`) counts too. Until
-one of them is there, the page gives the exact command, `cd` included, and says when a
-`.mcp.json` above the parent folder declares Zeus to no effect. Claude Code asks for your agreement
-the first time.
+Type it anywhere: `-s user` declares Zeus for every session, in `~/.claude.json`, and leaves no
+file in the parent folder. The registry is named on purpose: the command then works on any machine,
+whatever its `~/.npmrc`. `zeus mcp` finds the root by walking up from the folder of the session
+(`CLAUDE_PROJECT_DIR`) to `.zeus/`; opened elsewhere, the tools take a `root` argument. Until Zeus
+is declared, the page gives the exact command. A `.mcp.json` in the parent folder (`-s project`) or
+a server declared for that folder alone (`-s local`) counts too.
 
 | Tool             | What it answers                                                                                                                                                                                                              |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -275,10 +274,6 @@ The split: **Zeus says where and in what state**, Claude Code **opens the conver
 session of the parent folder is the orchestrator; to work in a repository it opens a session on
 the `path` Zeus gives it, which then loads that repository's `CLAUDE.md` and tools. Zeus starts no
 agent itself.
-
-The `.mcp.json` of the parent folder is seen from its sub-folders too: `claude mcp list`, run in a
-project, lists the `zeus` server of the folder above. The command it declares must therefore work
-from anywhere — an absolute path, or `npx` — and `zeus mcp` finds the root by walking up.
 
 Do not put an orchestration `CLAUDE.md` at the root of the parent folder: it would be loaded in
 the sessions of every project beneath it. A skill in `.claude/skills/` has no such flaw.
