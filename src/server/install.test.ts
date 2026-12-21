@@ -4,17 +4,9 @@ import os from 'os'
 import path from 'path'
 import { test } from 'node:test'
 import type { LocalRepo, ToolConfig } from '../shared/types'
-import { ConfigError } from './errors'
 import type { ExecResult } from './exec'
-import {
-  installTool,
-  launchOf,
-  packageManagerOf,
-  planInstall,
-  previewInstall,
-  registryHint,
-  toRecipe,
-} from './install'
+import { installTool, registryHint } from './install'
+import { launchOf, toRecipe } from './recipe'
 
 const project = (...files: string[]) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zeus-install-'))
@@ -46,47 +38,6 @@ const tool = (install: ToolConfig['install']): ToolConfig => ({
 
 const clone = (dir: string, modifiedFiles = 0) =>
   ({ path: dir, relativePath: 'Sites/App', modifiedFiles }) as LocalRepo
-
-test('reads a recipe, and refuses a name that is not only a name', () => {
-  assert.deepEqual(toRecipe({ kind: 'dev-dependency', package: '@vincweb/code-atlas' }, 'x'), {
-    kind: 'dev-dependency',
-    package: '@vincweb/code-atlas',
-  })
-  assert.deepEqual(
-    toRecipe({ kind: 'claude-plugin', plugin: 'a@b', marketplace: 'Vincweb/caudron-plugin' }, 'x'),
-    { kind: 'claude-plugin', plugin: 'a@b', marketplace: 'Vincweb/caudron-plugin' },
-  )
-  // A string is a command to show, not a recipe to run.
-  assert.equal(toRecipe('npm install -g thing', 'x'), undefined)
-  assert.equal(toRecipe(undefined, 'x'), undefined)
-
-  const refused = (value: unknown) => assert.throws(() => toRecipe(value, 'x'), ConfigError)
-  refused({ kind: 'shell', run: 'rm -rf /' })
-  refused({ kind: 'npm-global', package: '--registry=https://evil.example' })
-  refused({ kind: 'npm-global', package: 'thing; rm -rf /' })
-  refused({ kind: 'dev-dependency', package: 'thing@latest' })
-  refused({ kind: 'dev-dependency' })
-  refused({ kind: 'claude-plugin', plugin: 'no-marketplace' })
-  refused({ kind: 'claude-plugin', plugin: 'a@b', marketplace: 'https://evil.example/x.git' })
-})
-
-test('adds a development dependency with the manager the project already uses', () => {
-  assert.equal(packageManagerOf(project('package.json')), 'npm')
-  assert.equal(packageManagerOf(project('package.json', 'bun.lock')), 'bun')
-  assert.equal(packageManagerOf(project('package.json', 'pnpm-lock.yaml')), 'pnpm')
-  assert.equal(packageManagerOf(project('package.json', 'yarn.lock')), 'yarn')
-
-  const lines = (dir: string) =>
-    planInstall({ kind: 'dev-dependency', package: 'thing' }, dir).map((step) =>
-      [step.command, ...step.args].join(' '),
-    )
-  assert.deepEqual(lines(project('package.json', 'bun.lock')), ['bun add -d thing'])
-  assert.deepEqual(lines(project('package.json', 'pnpm-lock.yaml')), ['pnpm add -D thing'])
-  assert.deepEqual(lines(project('package.json')), ['npm install -D thing'])
-  assert.deepEqual(previewInstall({ kind: 'dev-dependency', package: 'thing' }), [
-    'npm install -D thing',
-  ])
-})
 
 test('installs a development dependency in the clone, and says what is left to commit', async () => {
   const dir = project('package.json', 'pnpm-lock.yaml')
@@ -174,25 +125,6 @@ test('names the registry that answered 404, which is where a scope sent elsewher
   assert.equal(registryHint('added 1404 packages'), null)
 })
 
-test('launches a tool from its recipe, never from the free text of its config', () => {
-  assert.deepEqual(launchOf(tool({ kind: 'dev-dependency', package: '@vincweb/code-atlas' })), [
-    'npx',
-    '@vincweb/code-atlas',
-  ])
-  const viewer = (command: string) => ({
-    ...tool({ kind: 'npm-global', package: 'viewer' }),
-    scope: 'machine' as const,
-    detect: { command },
-  })
-  assert.deepEqual(launchOf(viewer('claude-context-viewer')), ['claude-context-viewer'])
-  // A program name only: a path, an option or a second command is not launched.
-  for (const command of ['/bin/sh', '-rf', 'viewer; rm -rf ~', 'a b']) {
-    assert.equal(launchOf(viewer(command)), null, command)
-  }
-  assert.equal(launchOf(tool({ kind: 'claude-plugin', plugin: 'p@m' })), null)
-  assert.equal(launchOf({ ...tool(undefined), run: 'rm -rf ~' }), null)
-})
-
 test('updates a machine package to its latest, a plugin after its catalog, and never a project', async () => {
   const global = recorder()
   const updated = await installTool(
@@ -252,28 +184,6 @@ test('never launches Claude Code, updates it with its own command, never runs it
   )
   assert.equal(refused.ok, false)
   assert.deepEqual(install.calls, [])
-})
-
-test('takes a package published on npmjs from there, whatever the scope is mapped to', () => {
-  assert.deepEqual(
-    previewInstall({ kind: 'npm-global', package: '@vincweb/code-atlas', from: 'npmjs' }),
-    ['npm install -g @vincweb/code-atlas --@vincweb:registry=https://registry.npmjs.org/'],
-  )
-  assert.deepEqual(previewInstall({ kind: 'npm-global', package: 'viewer', from: 'npmjs' }), [
-    'npm install -g viewer --registry=https://registry.npmjs.org/',
-  ])
-  assert.deepEqual(previewInstall({ kind: 'npm-global', package: 'viewer' }), [
-    'npm install -g viewer',
-  ])
-  assert.deepEqual(toRecipe({ kind: 'npm-global', package: 'a', from: 'npmjs' }, 'x'), {
-    kind: 'npm-global',
-    package: 'a',
-    from: 'npmjs',
-  })
-  assert.throws(
-    () => toRecipe({ kind: 'npm-global', package: 'a', from: 'https://evil.example/' }, 'x'),
-    /npmjs/,
-  )
 })
 
 test('names the registry that answered 404 even when npm says it well before its last lines', async () => {

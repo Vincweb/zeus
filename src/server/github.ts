@@ -1,6 +1,7 @@
 import type { CiState, RemoteRepo, RepoDetail } from '../shared/types'
 import { exec, mapLimit, reasonOf } from './exec'
 import { asArray, asNumber, asString, at, parseJson } from './json'
+import { ownerOf } from './remoteUrl'
 
 /**
  * GitHub is asked in two passes, because what is cheap to list and what is dear to compute are not
@@ -73,6 +74,12 @@ export const toDetail = (node: unknown): RepoDetail => ({
   openIssues: asNumber(at(node, 'issues', 'totalCount')) ?? 0,
 })
 
+/**
+ * How long what was read of GitHub is taken as still true by whatever does not ask for it afresh:
+ * the accounts, the detail of a repository, the status an action looks its repository up in.
+ */
+export const KNOWN_FOR_MS = 5 * 60 * 1000
+
 /** A repository as the listing gives it, with its node id — the handle its detail is asked by. */
 export type ListedRepo = { nodeId: string | null; repo: RemoteRepo }
 
@@ -85,7 +92,7 @@ export const toListedRepo = (node: unknown): ListedRepo | null => {
     nodeId: id && NODE_ID.test(id) ? id : null,
     repo: {
       fullName,
-      owner: fullName.slice(0, fullName.indexOf('/')),
+      owner: ownerOf(fullName),
       name,
       description: asString(at(node, 'description')) ?? '',
       url: asString(at(node, 'url')) ?? `https://github.com/${fullName}`,

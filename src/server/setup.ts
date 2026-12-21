@@ -1,8 +1,8 @@
 import fs from 'fs'
 import path from 'path'
 import type { SetupTarget } from '../shared/types'
-import { isDirectory } from './folders'
-import { ConfigError, MARKER, expandTilde, findHome, isHome, saveHiddenOwners, tilde } from './home'
+import { expandTilde, isDirectory, tilde } from './folders'
+import { ConfigError, MARKER, findHome, isHome, saveHiddenOwners } from './home'
 import { findRepos } from './local'
 
 /** A folder named by hand, made absolute. Refused when there is nothing to resolve. */

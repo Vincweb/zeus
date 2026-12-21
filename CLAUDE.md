@@ -28,6 +28,10 @@ Zeus **orchestre**, il n'analyse pas un projet. Ce qui se calcule en regardant u
 pour un projet TypeScript. Zeus le lance et rassemble ses résultats ; il ne lit ni lockfile ni
 code. Avant d'ajouter une lecture « par repo » ici, se demander si elle n'a pas sa place là-bas.
 
+Une seule exception, pour placer un outil dans un clone (`project.ts`) : y a-t-il un
+`package.json`, nomme-t-il cet outil, et quel gestionnaire de paquets le nom du lockfile annonce —
+sans jamais ouvrir le lockfile ni lire une version.
+
 Zeus **ne coordonne pas d'agents** non plus. Claude Code le fait (sessions, fils d'un projet) ;
 Zeus lui répond par `zeus mcp` : où sont les clones, dans quel état, lesquels sont prêts. Tout ce
 que la page sait doit pouvoir se demander par un outil MCP.
@@ -52,15 +56,20 @@ src/server/
   machine.ts            ce que la machine a : git, gh, compte, SSH ; les comptes (workspaces)
   github.ts             liste des repos d'un compte, puis leurs détails par petits lots
   local.ts              recherche des clones, lecture de `git status`
-  status.ts             le rapprochement GitHub ↔ clones ; ce qui est détaillé tout de suite ou après
+  reconcile.ts          le rapprochement GitHub ↔ clones : quel clone est à quel repo, et s'il est à jour
+  status.ts             l'état d'une flotte, assemblé ; ce qui est détaillé tout de suite ou après
   actions.ts            clone, mise à jour (fetch + avance rapide), retour sur la branche par défaut
   setup.ts              faire d'un dossier un dossier parent
   tools.ts              où chaque outil est en place
-  install.ts            les recettes d'installation : lecture, plan, exécution, mise à jour, lancement
+  recipe.ts             les recettes d'installation : lecture, et les commandes qui en sortent (plan, lancement)
+  install.ts            leur exécution : installer, mettre à jour, dire ce qui a échoué
+  project.ts            les seules questions posées aux fichiers d'un projet (voir « Frontière »)
   terminal.ts           ouvrir Terminal sur un outil (macOS)
   atlas.ts              le score que code-atlas a enregistré dans un clone, et son premier audit
+  claudeConfig.ts       ce que Claude Code écrit de lui-même : ses plugins, ses serveurs MCP
   claudeMemory.ts       ce que claude-context-viewer trouve de travers dans la mémoire Claude de chaque clone
   journal.ts            ce que le serveur de la page a fait : ses lignes, les actions, les outils lancés
+  semver.ts             comparer deux versions
   versions.ts           les outils de la machine, Claude Code et Zeus lui-même sont-ils à jour
   selfCommand.ts        la commande qui relance ce Zeus, pour un prompt donné à un agent
   mcp/                  `zeus mcp` : index (protocole stdio), tools (catalogue), calls (réponses)
@@ -113,7 +122,7 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
   est la leur. Il vit en mémoire et part avec le serveur ; le processus MCP ne le voit pas.
 - **Une config ne nomme jamais une commande.** Ce qu'un clic lance vient d'un petit nombre de
   formes fixes (`InstallRecipe`) ; la config n'y met qu'un nom de paquet ou de plugin, validé à la
-  lecture. Une nouvelle sorte d'installation est une nouvelle forme dans `install.ts`, pas un champ
+  lecture. Une nouvelle sorte d'installation est une nouvelle forme dans `recipe.ts`, pas un champ
   libre. Dans un clone, on n'installe que s'il est propre, et on dit ce qui reste à commiter. Ce
   que « Lancer » tape se déduit aussi de la recette (`launchOf`) : le `run` d'une config est
   seulement montré, à copier.

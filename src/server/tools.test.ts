@@ -4,7 +4,6 @@ import os from 'os'
 import path from 'path'
 import { test } from 'node:test'
 import type { LocalRepo, RepoStatus, ToolConfig } from '../shared/types'
-import { launchInClone } from './install'
 import { readTools } from './tools'
 
 /** A clone with these files, each holding `{}` or the JSON given. */
@@ -37,10 +36,4 @@ test('launches a project’s tool only where it is installed, not where a config
   assert.deepEqual(tool?.runnable, ['acme/depends'])
   assert.equal(tool?.global, false)
   assert.deepEqual(tool?.installable, ['acme/bare'])
-})
-
-test('starts a project’s tool with npx where the clone depends on it, by its program elsewhere', () => {
-  assert.deepEqual(launchInClone(atlas, true), ['npx', '@acme/atlas'])
-  assert.deepEqual(launchInClone(atlas, false), ['zeus-test-absent-program'])
-  assert.equal(launchInClone({ ...atlas, detect: {} }, false), null)
 })

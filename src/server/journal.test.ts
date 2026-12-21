@@ -92,25 +92,20 @@ test('writes down the commands of an action, and only those', async () => {
   const journal = createJournal()
   // A read outside any action — a status — is not kept.
   journal.recordCommand('git', ['status'], ok)
-  await journal.track(
-    'Update of acme/app',
-    'Sites/App',
-    () => {
-      journal.recordCommand(
-        'git',
-        ['-c', 'credential.https://github.com.helper=!gh auth git-credential', 'fetch', '--quiet'],
-        { ...ok, stdout: 'Already up to date.\n' },
-      )
-      journal.recordCommand('git', ['merge', '--ff-only'], {
-        ...ok,
-        ok: false,
-        code: 128,
-        stderr: 'fatal: Not possible to fast-forward\n',
-      })
-      return Promise.resolve({ ok: false, message: 'fast-forward refused' })
-    },
-    (result) => result,
-  )
+  await journal.track('Update of acme/app', 'Sites/App', () => {
+    journal.recordCommand(
+      'git',
+      ['-c', 'credential.https://github.com.helper=!gh auth git-credential', 'fetch', '--quiet'],
+      { ...ok, stdout: 'Already up to date.\n' },
+    )
+    journal.recordCommand('git', ['merge', '--ff-only'], {
+      ...ok,
+      ok: false,
+      code: 128,
+      stderr: 'fatal: Not possible to fast-forward\n',
+    })
+    return Promise.resolve({ ok: false, message: 'fast-forward refused' })
+  })
   const entries = journal.list()
   assert.equal(entries.length, 1)
   assert.equal(entries[0]?.state, 'failed')
@@ -128,15 +123,10 @@ test('writes down the commands of an action, and only those', async () => {
 test('keeps the last lines of a long output, numbered from the first ever written', async () => {
   const journal = createJournal()
   const stdout = Array.from({ length: 1500 }, (_, index) => `ligne ${index}`).join('\n')
-  await journal.track(
-    'Bavard',
-    null,
-    () => {
-      journal.recordCommand('outil', [], { ...ok, stdout: `${stdout}\n${'x'.repeat(10_000)}` })
-      return Promise.resolve({ ok: true, message: 'fini' })
-    },
-    (result) => result,
-  )
+  await journal.track('Bavard', null, () => {
+    journal.recordCommand('outil', [], { ...ok, stdout: `${stdout}\n${'x'.repeat(10_000)}` })
+    return Promise.resolve({ ok: true, message: 'fini' })
+  })
   const [entry] = journal.list()
   const tail = journal.linesOf(entry?.id ?? 0, 0)
   assert.equal(tail?.total, 1503)
@@ -221,8 +211,8 @@ test('closes what is over, one entry or all of them, never what runs nor its own
     console.log = quiet
   }
   const fail = () => Promise.resolve({ ok: false, message: 'non' })
-  await journal.track('Échec 1', null, fail, (result) => result)
-  await journal.track('Échec 2', null, fail, (result) => result)
+  await journal.track('Échec 1', null, fail)
+  await journal.track('Échec 2', null, fail)
   const cwd = folder()
   const running = journal.start({
     title: 'serveur',

@@ -1,12 +1,11 @@
 import fs from 'fs'
-import os from 'os'
 import path from 'path'
 import { CODE_ATLAS } from '../shared/routes'
 import type { HomeCandidate, ToolConfig, ToolScope } from '../shared/types'
 import { ConfigError } from './errors'
-import { isDirectory } from './folders'
-import { toRecipe } from './install'
+import { expandTilde, isDirectory, tilde } from './folders'
 import { asArray, asNumber, asRecord, asString, parseJson } from './json'
+import { toRecipe } from './recipe'
 
 /** The folder that marks a root. It may hold nothing at all: being there is the whole point. */
 export const MARKER = '.zeus'
@@ -250,15 +249,6 @@ export const saveFollowedRepos = (root: string, login: string, names: string[] |
   if (Object.keys(followed).length > 0) config.followedRepos = followed
   else delete config.followedRepos
   writeConfig(root, config)
-}
-
-export const expandTilde = (value: string) =>
-  value === '~' || value.startsWith('~/') ? path.join(os.homedir(), value.slice(1)) : value
-
-/** A path as people write it: `~/Documents/…` rather than `/Users/name/Documents/…`. */
-export const tilde = (dir: string) => {
-  const home = os.homedir()
-  return dir === home || dir.startsWith(home + path.sep) ? `~${dir.slice(home.length)}` : dir
 }
 
 /** A root described from its marker alone — the welcome page must open at once. */

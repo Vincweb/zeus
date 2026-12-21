@@ -156,20 +156,18 @@ export const createJournal = () => {
 
   /**
    * Runs an action with every command it starts written down: each one, then what it printed. The
-   * outcome says how it ended, in one line.
+   * result says how it ended, in one line.
    */
-  const track = async <T>(
+  const track = async <T extends { ok: boolean; message: string }>(
     title: string,
     where: string | null,
     work: () => Promise<T>,
-    outcome: (result: T) => { ok: boolean; message: string },
   ): Promise<T> => {
     const entry = open('action', title, { where })
     try {
       const result = await acting.run(entry, work)
-      const { ok, message } = outcome(result)
-      write(entry, `→ ${message}`)
-      finish(entry, ok ? 'ok' : 'failed')
+      write(entry, `→ ${result.message}`)
+      finish(entry, result.ok ? 'ok' : 'failed')
       return result
     } catch (error) {
       write(entry, `→ ${error instanceof Error ? error.message : 'failed'}`)

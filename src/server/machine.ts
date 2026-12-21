@@ -64,7 +64,7 @@ const readOwners = async (): Promise<OwnersPayload> => {
   }
   const owners: Owner[] = [{ login: user.stdout.trim(), kind: 'user' }]
   // Organizations are a bonus: an account whose token cannot list them still has its own repos.
-  if (!orgs.ok) return { owners, error: `organisations illisibles : ${reasonOf(orgs)}` }
+  if (!orgs.ok) return { owners, error: `organizations unreadable: ${reasonOf(orgs)}` }
   for (const login of orgs.stdout.split('\n').filter(Boolean)) owners.push({ login, kind: 'org' })
   return { owners, error: null }
 }

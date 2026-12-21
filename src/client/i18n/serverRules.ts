@@ -243,6 +243,8 @@ const RULES: Rule[] = [
     /^no application took the link \(code (.+)\)$/,
     (code) => `aucune application n’a pris le lien (code ${code})`,
   ],
+  [/^relative path: (.*)$/s, (asked) => `chemin relatif : ${asked}`],
+  [/^unknown API route: (.*)$/, (route) => `route d’API inconnue : ${route}`],
   [/^this API only answers its own page$/, () => 'cette API ne répond qu’à sa propre page'],
   [/^internal server error$/, () => 'erreur interne du serveur'],
 
@@ -276,6 +278,7 @@ const RULES: Rule[] = [
     /^the gh command is not found — install GitHub CLI, then "gh auth login"$/,
     () => 'la commande gh est introuvable — installe GitHub CLI puis « gh auth login »',
   ],
+  [/^organizations unreadable: (.*)$/s, (why) => `organisations illisibles : ${again(why)}`],
   [/^unknown account: (.*)$/, (owner) => `compte inconnu : ${owner}`],
   [/^GitHub did not answer: (.*)$/s, (why) => `GitHub n’a pas répondu : ${again(why)}`],
   [/^GitHub, for (.+?): (.*)$/s, (owner, why) => `GitHub, pour ${owner} : ${again(why)}`],

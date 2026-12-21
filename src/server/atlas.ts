@@ -1,10 +1,10 @@
 import fs from 'fs'
 import path from 'path'
 import type { AtlasScore, RepoStatus, ToolConfig } from '../shared/types'
-import { exec, reasonOf } from './exec'
-import { isNpmProject, launchOf } from './install'
+import { exec, onPath, reasonOf } from './exec'
 import { asArray, asNumber, asRecord, asString, parseJson } from './json'
-import { dependsOn, onPath } from './tools'
+import { dependsOn, isNpmProject } from './project'
+import { launchOf } from './recipe'
 
 /** What says code-atlas is set up in a project: its config, its state, or the dependency. */
 const CONFIG = 'code-atlas.json'

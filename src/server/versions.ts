@@ -1,33 +1,12 @@
 import fs from 'fs'
 import path from 'path'
 import type { ToolConfig, ToolVersion, ZeusUpgrade, ZeusVersion } from '../shared/types'
+import { pluginVersion } from './claudeConfig'
 import { exec } from './exec'
-import { previewUpdate, registryArgs } from './install'
-import { asArray, asString, at, parseJson } from './json'
+import { asArray, asString, at, parseJson, readJsonFile } from './json'
+import { previewUpdate, registryArgs } from './recipe'
 import { NPX_COMMAND, ZEUS_PACKAGE, cliFile, fetchedByNpx } from './selfCommand'
-import { pluginVersion } from './tools'
-
-const VERSION = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/
-
-/**
- * Whether `latest` is a later release than `installed`. The three numbers are compared in order,
- * and a pre-release comes before the release it leads to. Anything that is not a version says no:
- * « different » is not « older ».
- */
-export const isNewer = (latest: string, installed: string) => {
-  const a = VERSION.exec(latest.trim())
-  const b = VERSION.exec(installed.trim())
-  if (!a || !b) return false
-  for (const index of [1, 2, 3]) {
-    const difference = Number(a[index]) - Number(b[index])
-    if (difference !== 0) return difference > 0
-  }
-  const [aPre, bPre] = [a[4], b[4]]
-  if (aPre === bPre) return false
-  if (aPre === undefined) return true
-  if (bPre === undefined) return false
-  return aPre.localeCompare(bPre, 'en', { numeric: true }) > 0
-}
+import { VERSION, isNewer } from './semver'
 
 /** What the registry and GitHub said is good for an hour: releases are not made by the minute. */
 const LATEST_GOOD_FOR_MS = 60 * 60 * 1000
@@ -96,13 +75,7 @@ const CLAUDE_CODE_PACKAGE = '@anthropic-ai/claude-code'
 const npmInstalled = async (name: string) => {
   const root = await npmGlobalRoot()
   if (!root) return null
-  try {
-    return asString(
-      at(parseJson(fs.readFileSync(path.join(root, name, 'package.json'), 'utf8')), 'version'),
-    )
-  } catch {
-    return null
-  }
+  return asString(at(readJsonFile(path.join(root, name, 'package.json')), 'version'))
 }
 
 /** A file of a GitHub repository, as text, read with the user's own `gh`. */

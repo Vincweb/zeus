@@ -63,6 +63,12 @@ const SAMPLES: [string, string][] = [
     'check at least one repository — to follow nothing of acme, uncheck the account',
     'coche au moins un repo — pour ne rien suivre de acme, décoche le compte',
   ],
+  [
+    'GitHub did not answer: organizations unreadable: timed out',
+    'GitHub n’a pas répondu : organisations illisibles : délai dépassé',
+  ],
+  ['relative path: Projects', 'chemin relatif : Projects'],
+  ['unknown API route: /api/new', 'route d’API inconnue : /api/new'],
 ]
 
 test('puts each kind of server sentence into French, carrying its pieces over', () => {

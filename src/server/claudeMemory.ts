@@ -1,10 +1,9 @@
 import fs from 'fs'
 import path from 'path'
 import type { ClaudeMemory } from '../shared/types'
-import { exec } from './exec'
+import { exec, onPath } from './exec'
 import { asArray, asNumber, asRecord, asString, parseJson } from './json'
-import { onPath } from './tools'
-import { isNewer } from './versions'
+import { isNewer } from './semver'
 
 /** The command claude-context-viewer installs; `memory` appeared in its 0.5.0. */
 const COMMAND = 'claude-context-viewer'
