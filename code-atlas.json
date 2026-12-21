@@ -39,6 +39,7 @@
       "siblings": true,
       "features": ["src/server/{server,report}.ts", "src/server/mcp"]
     },
+    { "name": "Routes de l'API", "features": ["src/server/routes"] },
     {
       "name": "Serveur de la page",
       "siblings": true,
