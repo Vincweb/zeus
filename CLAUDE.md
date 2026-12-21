@@ -49,7 +49,8 @@ pnpm format            # Prettier
 
 ```text
 src/cli.ts              commandes : (page) · init · status · clone · update · mcp
-src/shared/types.ts     le contrat entre serveur et page
+src/shared/types.ts     le contrat entre serveur et page : ce que répond chaque route
+src/shared/repoTypes.ts, toolTypes.ts   ce qu'est un repo, ce qu'est un outil (repris par types.ts)
 src/shared/routes.ts    les URL de la page : `/`, `/fleet?root=…&workspace=…`, `/setup`
 src/server/
   home.ts               le dossier parent : `.zeus/`, sa recherche, sa config facultative
@@ -72,26 +73,33 @@ src/server/
   semver.ts             comparer deux versions
   versions.ts           les outils de la machine, Claude Code et Zeus lui-même sont-ils à jour
   selfCommand.ts        la commande qui relance ce Zeus, pour un prompt donné à un agent
-  mcp/                  `zeus mcp` : index (protocole stdio), tools (catalogue), calls (réponses)
+  mcp/                  `zeus mcp` : index (protocole stdio), tools (catalogue), calls (appels), views (réponses)
   host.ts               qui a le droit de lire, qui a le droit d'agir
-  server.ts             les routes /api et la page
+  http.ts               lire une requête, répondre en JSON, refuser
+  routes/               les routes /api par sujet (homes, repos, tools, journal), leur table (index), ce
+                        qu'elles partagent (context)
+  server.ts             le serveur : qui est servi, l'API, la page
 src/client/             la page (React, TanStack Query, Tailwind v4)
   router.ts             l'écran courant, lu dans l'URL
   recent.ts             les dossiers déjà ouverts (localStorage — un confort, rien de plus)
   components/Welcome    l'accueil : choisir un dossier, installer Zeus ailleurs
   components/Setup      choisir le dossier parent, sur une machine qui n'a jamais vu Zeus
   components/Opening    l'écran pendant la lecture d'une flotte
-  components/Dashboard  une flotte : onglets par compte, repos, actions, outils
+  components/Dashboard  une flotte : onglets par compte, repos, actions, outils ; ses morceaux à côté
+                        (DashboardHeader, AccountTabs, RepoToolbar) et son état dans des hooks
+                        (useConsole, useRepoActions, useFollowed)
+  components/RepoTable  le tableau des repos ; une ligne (RepoRow), ses cellules (RepoCells)
   components/TerminalSheet  le terminal de Zeus : le journal du serveur (Console), qui monte du bas
   components/Footer     la fin de page : version, liens, la langue
-  i18n/                 la langue de la page : dictionnaires en/fr, messages du serveur remis en français
+  i18n/                 la langue de la page : dictionnaires en/fr, découpés par écran (`en.fleet`…),
+                        messages du serveur remis en français
   components/ZeusUpdate une version plus récente de Zeus : laquelle, la commande qui la prend
 ```
 
 ## Règles
 
 - **Code en anglais. La page en français et en anglais** (`src/client/i18n` : `en.tsx` et
-  `fr.tsx`, les deux dictionnaires tenus à jour ensemble, le type de l'un vérifie l'autre). La CLI,
+  `fr.tsx`, et leurs parties `en.*` / `fr.*`, tenus à jour ensemble, le type de l'un vérifie l'autre). La CLI,
   les erreurs et messages du serveur et les descriptions des outils MCP sont en anglais : la page
   remet en français ceux qu'elle affiche (`i18n/serverRules.ts`, et son test) — un message nouveau
   ou reformulé côté serveur y a sa ligne.

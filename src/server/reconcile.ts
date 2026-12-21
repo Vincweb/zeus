@@ -19,22 +19,29 @@ export const syncOf = (local: LocalRepo | null, remoteHasNew: boolean): SyncStat
 const preferred = (a: LocalRepo, b: LocalRepo) =>
   a.relativePath.length - b.relativePath.length || a.relativePath.localeCompare(b.relativePath)
 
+/** What clones are matched against. Logins and ids are lowercased. */
+type GitHubSide = {
+  /** The followed repositories, by id. */
+  remotes: ReadonlyMap<string, RemoteRepo>
+  /** The accounts in the fleet. */
+  followed: ReadonlySet<string>
+  /** Those among them GitHub answered for. */
+  readable: ReadonlySet<string>
+  /** What GitHub lists for a followed account that the root does not follow. */
+  leftOut?: ReadonlySet<string>
+}
+
 /**
  * Sorts the git folders found under a root: the clone of each followed repository, and the rest
  * with the reason it is not one. A clone is matched by its origin remote, never by its folder
  * name — `Autres/Essais` is whatever its remote says it is.
  *
- * `followed` and `readable` are lowercased logins: the accounts in the fleet, and those among
- * them GitHub answered for. A clone of an account that could not be read is left out of both
- * lists: nothing true can be said of it until GitHub answers. `leftOut` are the lowercased ids of
- * repositories GitHub lists for a followed account that the root does not follow.
+ * A clone of an account that could not be read is left out of both lists: nothing true can be said
+ * of it until GitHub answers.
  */
 export const sortClones = (
   locals: LocalRepo[],
-  remotes: ReadonlyMap<string, RemoteRepo>,
-  followed: ReadonlySet<string>,
-  readable: ReadonlySet<string>,
-  leftOut: ReadonlySet<string> = new Set(),
+  { remotes, followed, readable, leftOut = new Set() }: GitHubSide,
 ) => {
   const clones = new Map<string, LocalRepo>()
   const orphans: Orphan[] = []

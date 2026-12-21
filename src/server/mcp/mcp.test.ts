@@ -4,8 +4,8 @@ import os from 'os'
 import path from 'path'
 import { test } from 'node:test'
 import type { LocalRepo, RemoteRepo, RepoStatus, StatusPayload } from '../../shared/types'
-import { fleetView, homeView, notReadyBecause, repoView } from './calls'
 import { PROTOCOL_VERSION, handleMessage } from './index'
+import { fleetView, homeView, notReadyBecause, repoView } from './views'
 
 // Started outside any root: the handshake and the catalogue still answer.
 const nowhere = fs.mkdtempSync(path.join(os.tmpdir(), 'zeus-mcp-'))

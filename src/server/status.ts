@@ -287,13 +287,12 @@ export const collectStatus = async (
 
   const remotes = new Map<string, RemoteRepo>()
   for (const { repo } of listed) remotes.set(repo.fullName.toLowerCase(), repo)
-  const { clones, orphans } = sortClones(
-    locals,
+  const { clones, orphans } = sortClones(locals, {
     remotes,
-    new Set(followed.map((workspace) => workspace.login.toLowerCase())),
+    followed: new Set(followed.map((workspace) => workspace.login.toLowerCase())),
     readable,
     leftOut,
-  )
+  })
 
   const { shown, archived } = splitArchived(home, listed, clones)
   const failed = await fetchDetails(toDetail(shown, clones, { githubMaxAgeMs, complete }))

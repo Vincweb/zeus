@@ -22,9 +22,7 @@ test('matches a clone to its repository by its remote, whatever its folder is ca
       clone('Agenda', 'git@github.com:Vincweb/Agenda.git', 'vincweb/agenda'),
       clone('acme/api', 'git@github.com:acme/api.git', 'acme/api'),
     ],
-    remotes,
-    followed,
-    readable,
+    { remotes, followed, readable },
   )
   assert.deepEqual([...clones.keys()].sort(), ['acme/api', 'vincweb/agenda', 'vincweb/mes-notes'])
   assert.equal(clones.get('vincweb/mes-notes')?.relativePath, 'MesSitesWeb/MesNotes')
@@ -43,9 +41,7 @@ test('says why every other git folder is not the clone of a followed repository'
       // An account in the fleet that GitHub did not answer for: nothing true to say yet.
       clone('slow/thing', 'git@github.com:slow-org/thing.git', 'slow-org/thing'),
     ],
-    remotes,
-    followed,
-    readable,
+    { remotes, followed, readable },
   )
   assert.equal(clones.get('vincweb/agenda')?.relativePath, 'Agenda')
   assert.deepEqual(
@@ -66,10 +62,7 @@ test('says that a clone of a repository the root does not follow is left out, no
       clone('acme/billing', 'git@github.com:acme/billing.git', 'acme/billing'),
       clone('acme/api', 'git@github.com:acme/api.git', 'acme/api'),
     ],
-    remotes,
-    followed,
-    readable,
-    new Set(['acme/billing']),
+    { remotes, followed, readable, leftOut: new Set(['acme/billing']) },
   )
   assert.deepEqual([...clones.keys()], ['acme/api'])
   assert.deepEqual(

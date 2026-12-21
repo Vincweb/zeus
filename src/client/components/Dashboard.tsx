@@ -1,22 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ActionResult, RepoStatus, Workspace } from '../../shared/types'
-import { CODE_ATLAS, WELCOME_PATH, fleetPath } from '../../shared/routes'
+import type { RepoStatus } from '../../shared/types'
+import { WELCOME_PATH, fleetPath } from '../../shared/routes'
 import {
+  auditRepo,
   cloneRepo,
   fetchDetails,
-  fetchJournal,
   fetchStatus,
   fetchToolVersions,
-  saveAccounts,
-  dismissRun,
-  saveFollowedRepos,
-  stopRun,
-  updateRepo,
   switchToDefault,
-  auditRepo,
+  updateRepo,
 } from '../api'
-import { clock, plural } from '../format'
 import {
   countsOf,
   leftOutOf,
@@ -28,79 +22,36 @@ import {
 } from '../model'
 import { rememberHome } from '../recent'
 import { navigate } from '../router'
-import { currentT, useT } from '../i18n'
+import { useT } from '../i18n'
 import { serverText } from '../i18n/server'
+import { AccountTabs } from './AccountTabs'
 import { AccountsDialog } from './AccountsDialog'
 import { Archived } from './Archived'
 import { CloneAllDialog } from './CloneAllDialog'
 import { ClaudeDialog } from './ClaudeDialog'
 import { CloneDialog } from './CloneDialog'
+import { DashboardHeader } from './DashboardHeader'
 import { Footer } from './Footer'
 import { TerminalSheet } from './TerminalSheet'
 import { NextSteps } from './NextSteps'
 import { Opening } from './Opening'
 import { Orphans } from './Orphans'
 import { RepoTable } from './RepoTable'
+import { RepoToolbar } from './RepoToolbar'
 import { ReposDialog } from './ReposDialog'
 import { Summary } from './Summary'
 import { Tools } from './Tools'
 import { ZeusUpdate } from './ZeusUpdate'
-import {
-  ArrowDownIcon,
-  BoltIcon,
-  Button,
-  Link,
-  RefreshIcon,
-  SearchIcon,
-  SparkIcon,
-  Spinner,
-  TerminalIcon,
-  cx,
-} from './ui'
+import { Button, Link, RefreshIcon } from './ui'
+import { useConsole } from './useConsole'
+import { useFollowed } from './useFollowed'
+import { useRepoActions } from './useRepoActions'
 
 /** How many clones are fetched at once by « Tout mettre à jour ». */
 const PARALLEL_UPDATES = 4
 
 /** How many repositories are cloned at once by « Tout cloner » — each is a full download. */
 const PARALLEL_CLONES = 3
-
-const failure = (id: string, error: unknown): ActionResult => ({
-  id,
-  ok: false,
-  outcome: 'failed',
-  message: error instanceof Error ? error.message : currentT().dashboard.requestFailed,
-})
-
-const Tab = ({
-  active,
-  label,
-  detail,
-  count,
-  onSelect,
-}: {
-  active: boolean
-  label: string
-  detail?: string
-  count: number
-  onSelect: () => void
-}) => (
-  <button
-    type="button"
-    role="tab"
-    aria-selected={active}
-    onClick={onSelect}
-    className={cx(
-      'inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[13px] whitespace-nowrap transition-colors',
-      active
-        ? 'border-accent-fill bg-accent-soft font-semibold text-text'
-        : 'border-line bg-panel text-muted hover:bg-raised hover:text-text',
-    )}
-  >
-    {label}
-    {detail && <span className="font-normal text-faint">· {detail}</span>}
-    <span className={cx('tabular-nums', active ? 'text-accent' : 'text-faint')}>{count}</span>
-  </button>
-)
 
 /**
  * One parent folder: its workspaces — one per GitHub account —, their repositories, what can be
@@ -127,59 +78,23 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
     enabled: pending > 0,
     staleTime: Infinity,
   })
+  const {
+    entries,
+    running,
+    unseenFailures,
+    atlasUrl,
+    selected,
+    select: selectRun,
+    isOpen: consoleOpen,
+    toggle: toggleConsole,
+    close: closeConsole,
+    show: showRun,
+    stop,
+    dismiss,
+  } = useConsole(status.isSuccess)
+
   // How the installed tools compare with their latest release: npm and GitHub are asked, so it
   // comes once the page is up, and is kept a while.
-  // The console: what the server did. Asked again every second while it is open or something
-  // runs; otherwise once, and after each action of this page.
-  const [consoleOpen, setConsoleOpen] = useState(false)
-  const [claudeOpen, setClaudeOpen] = useState(false)
-  const [selectedRun, setSelectedRun] = useState<number | null>(null)
-  const [seenUpTo, setSeenUpTo] = useState(0)
-  const journal = useQuery({
-    queryKey: ['journal'],
-    queryFn: fetchJournal,
-    enabled: status.isSuccess,
-    refetchInterval: (query) =>
-      consoleOpen ||
-      (query.state.data?.entries ?? []).some(
-        (entry) => entry.kind !== 'zeus' && entry.state === 'running',
-      )
-        ? 1000
-        : false,
-  })
-  const entries = useMemo(() => journal.data?.entries ?? [], [journal.data])
-  const lastEntry = entries[0]?.id ?? 0
-  // A failure counts until the console has been looked at: open, everything in it is seen.
-  const unseenFailures = consoleOpen
-    ? 0
-    : entries.filter((entry) => entry.state === 'failed' && entry.id > seenUpTo).length
-  const toggleConsole = () => {
-    setSeenUpTo(lastEntry)
-    setConsoleOpen((open) => !open)
-  }
-  const showRun = (id: number) => {
-    setSeenUpTo(lastEntry)
-    setSelectedRun(id)
-    setConsoleOpen(true)
-    void queryClient.invalidateQueries({ queryKey: ['journal'] })
-  }
-  const stop = (id: number) => {
-    void stopRun(id)
-      .catch(() => {})
-      .finally(() => void queryClient.invalidateQueries({ queryKey: ['journal'] }))
-  }
-  const dismiss = (id: number | 'finished') => {
-    if (id === 'finished' || id === selectedRun) setSelectedRun(null)
-    void dismissRun(id)
-      .catch(() => {})
-      .finally(() => void queryClient.invalidateQueries({ queryKey: ['journal'] }))
-  }
-  const running = entries.filter((entry) => entry.kind !== 'zeus' && entry.state === 'running')
-  // code-atlas started from the page, once it said where it serves: each clone can open in it.
-  const atlasUrl =
-    running.find((entry) => entry.kind === 'tool' && entry.toolId === CODE_ATLAS && entry.url)
-      ?.url ?? null
-
   const toolVersions = useQuery({
     queryKey: ['tool-versions', root],
     queryFn: () => fetchToolVersions(root),
@@ -187,23 +102,11 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
     staleTime: 10 * 60 * 1000,
   })
 
+  const [claudeOpen, setClaudeOpen] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
-  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
-  const [results, setResults] = useState<Readonly<Record<string, ActionResult>>>({})
   const [cloning, setCloning] = useState<RepoStatus | null>(null)
   const [confirmingAll, setConfirmingAll] = useState(false)
-  const [editingAccounts, setEditingAccounts] = useState(false)
-  const [savingAccounts, setSavingAccounts] = useState(false)
-  const [accountsError, setAccountsError] = useState<string | null>(null)
-  const [choosingRepos, setChoosingRepos] = useState<Workspace | null>(null)
-  const [savingRepos, setSavingRepos] = useState(false)
-  const [reposError, setReposError] = useState<string | null>(null)
-  const [bulk, setBulk] = useState<{
-    label: 'update' | 'clone'
-    done: number
-    total: number
-  } | null>(null)
 
   const all = useMemo(
     () => withDetails(status.data?.repos ?? [], details.data?.details),
@@ -234,18 +137,6 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
       rememberHome({ root, name, accounts: logins.split(',').filter(Boolean) })
   }, [root, name, logins])
 
-  /** Runs one action on one repository, and keeps what it answered next to its row. */
-  const run = async (id: string, action: () => Promise<ActionResult>) => {
-    setBusy((current) => new Set(current).add(id))
-    const result = await action().catch((error: unknown) => failure(id, error))
-    setResults((current) => ({ ...current, [id]: result }))
-    setBusy((current) => {
-      const next = new Set(current)
-      next.delete(id)
-      return next
-    })
-  }
-
   const refresh = (askGitHub = false) => {
     fresh.current = askGitHub
     // What was just done is in the journal: the console and its badge follow.
@@ -253,46 +144,12 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
     return queryClient.invalidateQueries({ queryKey: ['status', root] })
   }
 
-  const update = async (repo: RepoStatus) => {
-    await run(repo.id, () => updateRepo(root, repo.id))
-    await refresh()
-  }
+  const { busy, results, bulk, run, runAll } = useRepoActions(refresh)
+  const followed = useFollowed({ root, workspace, refresh })
 
-  const toDefault = async (repo: RepoStatus) => {
-    await run(repo.id, () => switchToDefault(root, repo.id))
-    await refresh()
-  }
-
-  const audit = async (repo: RepoStatus) => {
-    await run(repo.id, () => auditRepo(root, repo.id))
-    await refresh()
-  }
-
-  const clone = async (repo: RepoStatus, folder: string) => {
+  const clone = (repo: RepoStatus, folder: string) => {
     setCloning(null)
-    await run(repo.id, () => cloneRepo(root, repo.id, folder))
-    await refresh()
-  }
-
-  /** The same action on many repositories, a few at a time, each result landing on its own row. */
-  const runAll = async (
-    label: 'update' | 'clone',
-    targets: RepoStatus[],
-    parallel: number,
-    action: (repo: RepoStatus) => Promise<ActionResult>,
-  ) => {
-    const queue = [...targets]
-    setBulk({ label, done: 0, total: queue.length })
-    const worker = async () => {
-      for (let repo = queue.shift(); repo; repo = queue.shift()) {
-        const target = repo
-        await run(target.id, () => action(target))
-        setBulk((current) => current && { ...current, done: current.done + 1 })
-      }
-    }
-    await Promise.all(Array.from({ length: parallel }, worker))
-    setBulk(null)
-    await refresh()
+    return run(repo.id, () => cloneRepo(root, repo.id, folder))
   }
 
   // Only the clones GitHub is ahead of: the others have nothing to bring.
@@ -305,36 +162,6 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
     setConfirmingAll(false)
     setFilter('all')
     return runAll('clone', missing, PARALLEL_CLONES, (repo) => cloneRepo(root, repo.id, null))
-  }
-
-  const saveFollowed = async (hidden: string[]) => {
-    setSavingAccounts(true)
-    setAccountsError(null)
-    try {
-      await saveAccounts(root, hidden)
-      setEditingAccounts(false)
-      if (workspace !== null && hidden.includes(workspace))
-        navigate(fleetPath(root), { replace: true })
-      await refresh(true)
-    } catch (error) {
-      setAccountsError(error instanceof Error ? error.message : t.dashboard.requestFailed)
-    } finally {
-      setSavingAccounts(false)
-    }
-  }
-
-  const saveRepos = async (login: string, repos: string[]) => {
-    setSavingRepos(true)
-    setReposError(null)
-    try {
-      await saveFollowedRepos(root, login, repos)
-      setChoosingRepos(null)
-      await refresh()
-    } catch (error) {
-      setReposError(error instanceof Error ? error.message : t.dashboard.requestFailed)
-    } finally {
-      setSavingRepos(false)
-    }
   }
 
   if (status.isPending) return <Opening root={root} />
@@ -374,73 +201,16 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 pt-5 pb-10 sm:px-6">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="flex items-center gap-2.5">
-          <Link
-            to={WELCOME_PATH}
-            title={t.nav.home}
-            aria-label={t.nav.home}
-            className="grid size-8 place-content-center rounded-lg bg-text text-accent-fill"
-          >
-            <BoltIcon width="18" height="18" />
-          </Link>
-          <div>
-            <div className="flex items-baseline gap-2">
-              <h1 className="text-[17px] leading-5 font-semibold tracking-tight">{home.name}</h1>
-              <Link to={WELCOME_PATH} className="text-[12px] text-accent hover:underline">
-                {t.nav.changeFolder}
-              </Link>
-            </div>
-            <div className="text-[12px] break-all text-muted">
-              <span className="font-mono text-[11.5px]">{home.label}</span>
-              {home.login && t.dashboard.signedInAs(home.login)}
-            </div>
-          </div>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          <span className="text-[12px] text-faint" aria-live="polite">
-            {bulk
-              ? `${bulk.label === 'update' ? t.dashboard.bulkUpdate : t.dashboard.bulkClone} ${bulk.done}/${bulk.total}…`
-              : t.dashboard.readAt(clock(generatedAt))}
-          </span>
-          <Button
-            onClick={toggleConsole}
-            aria-expanded={consoleOpen}
-            title={t.dashboard.terminalTitle}
-          >
-            <TerminalIcon />
-            {t.dashboard.terminal}
-            {running.length > 0 && (
-              <span className="inline-flex items-center gap-1 text-info">
-                <Spinner className="size-3" />
-                {running.length}
-              </span>
-            )}
-            {unseenFailures > 0 && (
-              <span
-                className="rounded-full bg-danger-soft px-1.5 text-[11px] text-danger"
-                title={t.dashboard.failedSince(unseenFailures)}
-              >
-                {unseenFailures}
-              </span>
-            )}
-          </Button>
-          <Button busy={status.isFetching && !bulk} onClick={() => void refresh(true)}>
-            {!(status.isFetching && !bulk) && <RefreshIcon />}
-            {t.dashboard.refresh}
-          </Button>
-          {home.claude.connected && (
-            <Button
-              variant="primary"
-              onClick={() => setClaudeOpen(true)}
-              title={t.dashboard.claudeTitle}
-            >
-              <SparkIcon />
-              {t.dashboard.claude}
-            </Button>
-          )}
-        </div>
-      </header>
+      <DashboardHeader
+        home={home}
+        generatedAt={generatedAt}
+        bulk={bulk}
+        refreshing={status.isFetching && !bulk}
+        terminal={{ isOpen: consoleOpen, running: running.length, unseenFailures }}
+        onConsole={toggleConsole}
+        onRefresh={() => void refresh(true)}
+        onClaude={() => setClaudeOpen(true)}
+      />
 
       {warnings.length > 0 && (
         <div
@@ -455,54 +225,15 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
 
       <ZeusUpdate zeus={toolVersions.data?.zeus ?? null} />
 
-      <div
-        className="mt-5 flex flex-wrap items-center gap-2"
-        role="tablist"
-        aria-label="Workspaces"
-      >
-        {accounts.length > 1 && (
-          <Tab
-            active={account === null}
-            label={t.dashboard.all}
-            count={all.length}
-            onSelect={() => select_(null)}
-          />
-        )}
-        {accounts.map((candidate) => (
-          <Tab
-            key={candidate.login}
-            active={
-              single?.login === candidate.login && (account !== null || accounts.length === 1)
-            }
-            label={candidate.label}
-            detail={candidate.kind === 'user' ? candidate.login : undefined}
-            count={ofWorkspace(all, candidate.login).length}
-            onSelect={() => select_(candidate.login)}
-          />
-        ))}
-        <button
-          type="button"
-          onClick={() => {
-            setAccountsError(null)
-            setEditingAccounts(true)
-          }}
-          className="ml-1 text-[12px] text-accent hover:underline"
-        >
-          {t.dashboard.accounts}
-        </button>
-        {single && (
-          <button
-            type="button"
-            onClick={() => {
-              setReposError(null)
-              setChoosingRepos(single)
-            }}
-            className="text-[12px] text-accent hover:underline"
-          >
-            {t.dashboard.repos}
-          </button>
-        )}
-      </div>
+      <AccountTabs
+        accounts={accounts}
+        account={account}
+        single={single}
+        repos={all}
+        onSelect={select_}
+        onAccounts={followed.editAccounts}
+        onRepos={followed.chooseRepos}
+      />
 
       <div className="mt-4">
         <Summary counts={counts} filter={filter} onFilter={setFilter} />
@@ -538,56 +269,18 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
         />
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <label className="relative block w-full max-w-xs">
-          <span className="sr-only">{t.dashboard.search}</span>
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-faint" />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t.dashboard.searchPlaceholder}
-            className="h-8 w-full rounded-md border border-line bg-panel pr-2 pl-8 text-[12.5px] text-text placeholder:text-faint"
-          />
-        </label>
-        <span className="text-[12px] text-muted">
-          {shown.length === repos.length
-            ? plural(repos.length, t.dashboard.repo, t.dashboard.reposMany)
-            : t.dashboard.of(
-                shown.length,
-                plural(repos.length, t.dashboard.repo, t.dashboard.reposMany),
-              )}
-          {archivedHere.length > 0 &&
-            ` · ${plural(archivedHere.length, t.dashboard.archived, t.dashboard.archivedMany)}`}
-          {leftOut > 0 &&
-            ` · ${plural(leftOut, t.dashboard.notFollowed, t.dashboard.notFollowedMany)}`}
-        </span>
-        {details.isFetching && (
-          <span className="inline-flex items-center gap-1.5 text-[12px] text-faint" role="status">
-            <Spinner />{' '}
-            {t.dashboard.reading(plural(pending, t.dashboard.repo, t.dashboard.reposMany))}
-          </span>
-        )}
-        <span className="ml-auto">
-          <Button
-            variant={late.length > 0 ? 'primary' : 'ghost'}
-            busy={bulk !== null}
-            disabled={late.length === 0}
-            onClick={() => void updateAll()}
-            title={
-              late.length > 0
-                ? t.dashboard.updateAllTitle(
-                    plural(late.length, t.dashboard.clone, t.dashboard.clonesMany),
-                  )
-                : t.dashboard.nothingToUpdate
-            }
-          >
-            {bulk === null && <ArrowDownIcon />}
-            {t.dashboard.updateAll}
-            {late.length > 0 && ` (${late.length})`}
-          </Button>
-        </span>
-      </div>
+      <RepoToolbar
+        search={search}
+        onSearch={setSearch}
+        shown={shown.length}
+        total={repos.length}
+        archived={archivedHere.length}
+        leftOut={leftOut}
+        reading={details.isFetching ? pending : null}
+        late={late.length}
+        busy={bulk !== null}
+        onUpdateAll={() => void updateAll()}
+      />
 
       <div className="mt-3">
         <RepoTable
@@ -597,9 +290,9 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
           busy={busy}
           results={results}
           onClone={setCloning}
-          onUpdate={(repo) => void update(repo)}
-          onDefaultBranch={(repo) => void toDefault(repo)}
-          onAudit={(repo) => void audit(repo)}
+          onUpdate={({ id }) => void run(id, () => updateRepo(root, id))}
+          onDefaultBranch={({ id }) => void run(id, () => switchToDefault(root, id))}
+          onAudit={({ id }) => void run(id, () => auditRepo(root, id))}
         />
       </div>
 
@@ -618,11 +311,11 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
       {consoleOpen && (
         <TerminalSheet
           entries={entries}
-          selected={selectedRun}
-          onSelect={setSelectedRun}
+          selected={selected}
+          onSelect={selectRun}
           onStop={stop}
           onDismiss={dismiss}
-          onClose={() => setConsoleOpen(false)}
+          onClose={closeConsole}
         />
       )}
 
@@ -636,24 +329,24 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
         />
       )}
 
-      {editingAccounts && (
+      {followed.editingAccounts && (
         <AccountsDialog
           accounts={workspaces}
-          saving={savingAccounts}
-          error={accountsError}
-          onCancel={() => setEditingAccounts(false)}
-          onSave={(hidden) => void saveFollowed(hidden)}
+          saving={followed.savingAccounts}
+          error={followed.accountsError}
+          onCancel={followed.closeAccounts}
+          onSave={(hidden) => void followed.saveAccounts(hidden)}
         />
       )}
 
-      {choosingRepos && (
+      {followed.choosingRepos && (
         <ReposDialog
-          key={choosingRepos.login}
-          account={choosingRepos}
-          saving={savingRepos}
-          error={reposError}
-          onCancel={() => setChoosingRepos(null)}
-          onSave={(repos) => void saveRepos(choosingRepos.login, repos)}
+          key={followed.choosingRepos.login}
+          account={followed.choosingRepos}
+          saving={followed.savingRepos}
+          error={followed.reposError}
+          onCancel={followed.closeRepos}
+          onSave={(repos) => void followed.saveRepos(repos)}
         />
       )}
 

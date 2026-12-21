@@ -87,7 +87,7 @@ export const installTool = async (
     if (!plan) {
       return refused('a project tool is updated in the project, with its other dependencies')
     }
-    return runPlan(tool.id, null, recipe, plan, UPDATED[recipe.kind], run)
+    return runPlan({ tool: tool.id, repo: null, recipe, plan, done: UPDATED[recipe.kind] }, run)
   }
   if (recipe.kind === 'claude-code') {
     return refused('Claude Code installs with its own installer: its command is to copy')
@@ -110,22 +110,29 @@ export const installTool = async (
   }
 
   return runPlan(
-    tool.id,
-    repoId,
-    recipe,
-    planInstall(recipe, dir),
-    DONE[recipe.kind](clone?.relativePath ?? '', packageManagerOf(dir)),
+    {
+      tool: tool.id,
+      repo: repoId,
+      recipe,
+      plan: planInstall(recipe, dir),
+      done: DONE[recipe.kind](clone?.relativePath ?? '', packageManagerOf(dir)),
+    },
     run,
   )
 }
 
+/** An installation or an update, ready to run. `done` is what to say once it went through. */
+type Planned = {
+  tool: string
+  repo: string | null
+  recipe: InstallRecipe
+  plan: Step[]
+  done: string
+}
+
 /** Runs the steps of a plan in order, and stops at the first one that fails and matters. */
 const runPlan = async (
-  tool: string,
-  repo: string | null,
-  recipe: InstallRecipe,
-  plan: Step[],
-  done: string,
+  { tool, repo, recipe, plan, done }: Planned,
   run: Runner,
 ): Promise<InstallResult> => {
   const steps: InstallStep[] = []
