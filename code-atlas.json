@@ -127,9 +127,9 @@
       "family": "architecture",
       "severity": "high",
       "kind": "forbid-import",
-      "title": "La CLI et zeus mcp ne touchent ni au journal ni à la politique HTTP de la page",
+      "title": "La CLI et zeus mcp ne touchent ni au journal, ni aux routes, ni à la politique HTTP de la page",
       "from": "src/{cli.ts,server/mcp/**}",
-      "to": "src/server/{journal,host,static}.ts"
+      "to": "src/server/{journal.ts,host.ts,static.ts,routes/**}"
     },
     {
       "id": "ARCH-UI-NO-DATA",
