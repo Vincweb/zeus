@@ -50,6 +50,15 @@ jobs:
           curl -sf -o /dev/null "http://127.0.0.1:4900/fleet?root=$root" \
             || { echo "a fleet URL did not serve the page"; exit 1; }
 
+          # What a browser asks for before it offers to install the page as an app. A path that is
+          # no file of the bundle answers the page itself, with a 200: the type tells them apart.
+          curl -sf -D - -o /dev/null http://127.0.0.1:4900/manifest.webmanifest \
+            | grep -qi '^content-type: application/manifest+json' \
+            || { echo "the web app manifest is not served as one"; exit 1; }
+          curl -sf -D - -o /dev/null http://127.0.0.1:4900/icon-512.png \
+            | grep -qi '^content-type: image/png' \
+            || { echo "the icon the manifest names is not being served"; exit 1; }
+
           curl -sf http://127.0.0.1:4900/api/homes \
             | grep -q "\"launch\":\"$root\"" \
             || { echo "the root was not found from beneath it"; exit 1; }
