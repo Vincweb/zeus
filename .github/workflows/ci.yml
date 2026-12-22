@@ -22,6 +22,13 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+      # What a release does to the README before packing it, on a copy: a relative path it would
+      # leave behind fails here, and not on the day of a release.
+      - name: The README survives its rewrite for the package page
+        run: |
+          cp README.md "$RUNNER_TEMP/README.md"
+          bash scripts/package-readme.sh "$RUNNER_TEMP/README.md" "$GITHUB_REPOSITORY" v0.0.0
+
       # The build only proves it compiles. This proves the thing it compiles to finds a root from
       # beneath it, serves the page, and still refuses a request that did not come from that page.
       # Nothing here asks GitHub: the welcome routes read the disk alone.
