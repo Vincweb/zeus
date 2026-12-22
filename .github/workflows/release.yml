@@ -17,6 +17,15 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v6
+
+      # Before anything is built: a tag that does not name the version in package.json would
+      # publish one number under another, and npm keeps a published number for good.
+      - name: Check the tag against package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [ "v$version" = "$GITHUB_REF_NAME" ] \
+            || { echo "the tag $GITHUB_REF_NAME does not name the version in package.json ($version)"; exit 1; }
+
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
@@ -26,12 +35,24 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
-      # The README carries relative image paths, which GitHub resolves and a package page does not.
-      # Point them at this tag's raw files, in the tarball only — the repository keeps them relative.
-      - name: Absolutise the README images for the package page
+      # The README carries relative paths — its pictures, its links to the pages of docs/ — which
+      # GitHub resolves and a package page does not. Point them at this tag's files, in the tarball
+      # only: the repository keeps them relative.
+      - name: Absolutise the README images and links for the package page
         run: |
-          sed -i 's#src="docs/media/#src="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/docs/media/#g' README.md
+          sed -i \
+            -e "s#src=\"docs/media/#src=\"https://raw.githubusercontent.com/$REPO/$TAG/docs/media/#g" \
+            -e "s#](docs/#](https://github.com/$REPO/blob/$TAG/docs/#g" \
+            -e "s#](CONTRIBUTING.md)#](https://github.com/$REPO/blob/$TAG/CONTRIBUTING.md)#g" \
+            README.md
           grep -c 'raw.githubusercontent.com' README.md
+          if grep -nE 'src="docs/|\]\((docs/|[A-Za-z_-]+\.md)' README.md; then
+            echo "a relative path is left in the README: a package page would send it nowhere"
+            exit 1
+          fi
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
 
       - name: Pack the tarball
         id: pack

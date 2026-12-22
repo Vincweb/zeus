@@ -49,10 +49,12 @@
     "build": "tsup && vite build",
     "lint": "eslint .",
     "type-check": "tsc",
-    "test": "tsx --test 'src/**/*.test.ts'",
+    "test": "tsx --test 'src/**/*.test.ts' 'scripts/**/*.test.ts'",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "readme:images": "tsx scripts/readme-images.ts",
+    "app:icons": "tsx scripts/app-icons.ts",
+    "release": "tsx scripts/release.ts",
     "check": "pnpm lint && pnpm type-check && pnpm test && pnpm build",
     "prepublishOnly": "pnpm check"
   },
