@@ -1,5 +1,6 @@
 import path from 'path'
 import type { RepoStatus, StatusPayload, ToolVersion, ZeusVersion } from '../../shared/types'
+import { hasFailingCi, isAhead, isBehind, isDirty, needsAttention } from '../../shared/triage'
 import type { FleetFilter } from './tools'
 
 /**
@@ -21,22 +22,15 @@ export const notReadyBecause = (repo: RepoStatus): string[] => {
   return reasons
 }
 
-const needsAttention = (repo: RepoStatus) =>
-  repo.sync === 'behind' ||
-  repo.sync === 'diverged' ||
-  (repo.local?.dirtyFiles ?? 0) > 0 ||
-  (repo.local?.ahead ?? 0) > 0 ||
-  repo.remote.ci === 'failure'
-
 const KEEP: Record<FleetFilter, (repo: RepoStatus) => boolean> = {
   all: () => true,
   attention: needsAttention,
   cloned: (repo) => repo.local !== null,
   'to-clone': (repo) => repo.local === null,
-  behind: (repo) => repo.sync === 'behind' || repo.sync === 'diverged',
-  dirty: (repo) => (repo.local?.dirtyFiles ?? 0) > 0,
-  ahead: (repo) => (repo.local?.ahead ?? 0) > 0,
-  'ci-failing': (repo) => repo.remote.ci === 'failure',
+  behind: isBehind,
+  dirty: isDirty,
+  ahead: isAhead,
+  'ci-failing': hasFailingCi,
   'claude-memory': (repo) => (repo.claudeMemory?.issues ?? 0) > 0,
 }
 

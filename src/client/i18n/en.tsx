@@ -24,15 +24,6 @@ export const en = {
     failed: (status: number) => `the request failed (${status})`,
   },
 
-  model: {
-    diverged: 'the branch has diverged from GitHub: to settle by hand',
-    ahead: 'up to date with GitHub — local commits are left to push',
-    noUpstream: 'the branch tracks no remote branch',
-    upToDate: 'already up to date with GitHub',
-    rootGroup: 'At the root',
-    unclonedGroup: 'Not cloned yet',
-  },
-
   prompt: {
     orchestrator: (home: HomeInfo) =>
       `You are in ${home.root}: the parent folder of my projects. Zeus follows my GitHub repositories there — one workspace per account — and their clones.

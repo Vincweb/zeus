@@ -46,39 +46,34 @@ export const enFleet = {
     clone: 'clone',
     clonesMany: 'clones',
     updateAllTitle: (clones: string) =>
-      `git fetch on the ${clones} that are behind, then a fast-forward wherever nothing stands in the way. Never a merge.`,
-    nothingToUpdate: 'Nothing to update: no clone in view is behind GitHub',
+      `git fetch on the ${clones} in the table that are behind, then a fast-forward wherever nothing stands in the way. Never a merge.`,
     updateAll: 'Update all',
   },
 
   summary: {
-    all: 'Followed repos',
-    cloned: (count: number) => `${count} cloned on this machine`,
+    toHandle: (count: number) => `${count} ${count === 1 ? 'repo' : 'repos'} to handle`,
+    allCurrent: 'Everything is up to date',
+    nothingCloned: 'Nothing is cloned on this machine yet',
+    noRepo: 'No repository followed',
+    scope: (followed: number, cloned: number) =>
+      `of ${followed} followed · ${cloned} cloned on this machine`,
+    filters: 'Filter the repositories',
+    all: 'All',
+    allHint: 'Every followed repository',
     toClone: 'To clone',
-    toCloneHint: 'on GitHub, not local',
+    toCloneHint: 'On GitHub, not on this machine',
     behind: 'Behind',
-    behindHint: 'GitHub has more commits',
+    behindHint: 'GitHub has commits the clone does not',
     dirty: 'Changes in progress',
-    dirtyHint: 'uncommitted files',
+    dirtyHint: 'Uncommitted files',
     ahead: 'To push',
-    aheadHint: 'local commits not pushed',
+    aheadHint: 'Local commits not pushed',
     ci: 'Failing CI',
-    ciHint: 'on the main branch',
+    ciHint: 'On the main branch',
   },
 
   nextSteps: {
     title: 'To do here',
-    notCloned: (count: number) =>
-      `${count} ${count === 1 ? 'repo not cloned yet' : 'repos not cloned yet'}`,
-    wouldGo: (folder: string, login: string): ReactNode => (
-      <>
-        Each would go into {mono(folder)}, the folder of the {login} account: the same organisation
-        as on GitHub.
-      </>
-    ),
-    severalAccounts:
-      'Across several accounts. Pick an account in the tabs to clone what it is missing, or clone one repository at a time from its row.',
-    cloneAll: 'Clone all…',
     claudeTitle: 'Claude does not see this fleet yet',
     claudeText: (label: string, above: string | null): ReactNode => (
       <>
@@ -106,7 +101,8 @@ export const enFleet = {
       ahead: { label: 'To push', title: 'This clone has commits that are not on GitHub.' },
       diverged: {
         label: 'Diverged',
-        title: 'The clone and GitHub each have commits the other does not.',
+        title:
+          'The clone and GitHub each have commits the other does not: to settle by hand, Zeus never merges.',
       },
       'no-upstream': {
         label: 'No upstream',
@@ -163,10 +159,16 @@ export const enFleet = {
       `git fetch, git switch ${branch ?? ''}, then a fast-forward if it is behind. The branch left keeps its commits.`,
     backTo: (branch: string | null) => `Back to ${branch ?? ''}`,
     updateTitle: 'git fetch, then a fast-forward if nothing stands in the way. Never a merge.',
-    nothingToUpdate: (why: string) => `Nothing to update: ${why}`,
     update: 'Update',
     clone: 'Clone',
     noMatch: 'No repository matches.',
+    groups: {
+      attention: { title: 'To handle', hint: 'behind, changed, to push or failing CI' },
+      current: { title: 'Up to date', hint: 'nothing to do' },
+      uncloned: { title: 'Not cloned yet', hint: 'on GitHub, not on this machine' },
+    },
+    cloneAll: 'Clone all…',
+    cloneAllPick: 'pick an account in the tabs to clone them all',
     colRepo: 'Repo',
     colClone: 'Clone',
     colState: 'State',

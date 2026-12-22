@@ -22,15 +22,6 @@ export const fr: Strings = {
     failed: (status: number) => `la requête a échoué (${status})`,
   },
 
-  model: {
-    diverged: 'la branche a divergé de GitHub : à régler à la main',
-    ahead: 'à jour avec GitHub — des commits locaux restent à pousser',
-    noUpstream: 'la branche ne suit aucune branche distante',
-    upToDate: 'déjà à jour avec GitHub',
-    rootGroup: 'À la racine',
-    unclonedGroup: 'Pas encore clonés',
-  },
-
   prompt: {
     orchestrator: (home: HomeInfo) =>
       `Tu es dans ${home.root} : le dossier parent de mes projets. Zeus y suit mes repos GitHub — un workspace par compte — et leurs clones.

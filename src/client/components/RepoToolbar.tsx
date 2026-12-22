@@ -1,8 +1,8 @@
 import { plural } from '../format'
 import { useT } from '../i18n'
-import { ArrowDownIcon, Button, SearchIcon, Spinner } from './ui'
+import { SearchIcon, Spinner } from './ui'
 
-/** Above the table: the search, how much of the fleet it shows, and « Tout mettre à jour ». */
+/** Above the table: the search, and how much of the fleet the table shows. */
 export const RepoToolbar = ({
   search,
   onSearch,
@@ -11,9 +11,6 @@ export const RepoToolbar = ({
   archived,
   leftOut,
   reading,
-  late,
-  busy,
-  onUpdateAll,
 }: {
   search: string
   onSearch: (search: string) => void
@@ -25,15 +22,10 @@ export const RepoToolbar = ({
   leftOut: number
   /** How many repositories are still being detailed; null when none is. */
   reading: number | null
-  /** Clones GitHub is ahead of. */
-  late: number
-  /** An action on many repositories is under way. */
-  busy: boolean
-  onUpdateAll: () => void
 }) => {
   const t = useT()
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-3">
+    <div className="mt-4 flex flex-wrap items-center gap-3">
       <label className="relative block w-full max-w-xs">
         <span className="sr-only">{t.dashboard.search}</span>
         <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-faint" />
@@ -59,23 +51,6 @@ export const RepoToolbar = ({
           {t.dashboard.reading(plural(reading, t.dashboard.repo, t.dashboard.reposMany))}
         </span>
       )}
-      <span className="ml-auto">
-        <Button
-          variant={late > 0 ? 'primary' : 'ghost'}
-          busy={busy}
-          disabled={late === 0}
-          onClick={onUpdateAll}
-          title={
-            late > 0
-              ? t.dashboard.updateAllTitle(plural(late, t.dashboard.clone, t.dashboard.clonesMany))
-              : t.dashboard.nothingToUpdate
-          }
-        >
-          {!busy && <ArrowDownIcon />}
-          {t.dashboard.updateAll}
-          {late > 0 && ` (${late})`}
-        </Button>
-      </span>
     </div>
   )
 }
