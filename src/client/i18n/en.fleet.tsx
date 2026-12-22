@@ -101,7 +101,8 @@ export const enFleet = {
       ahead: { label: 'To push', title: 'This clone has commits that are not on GitHub.' },
       diverged: {
         label: 'Diverged',
-        title: 'The clone and GitHub each have commits the other does not.',
+        title:
+          'The clone and GitHub each have commits the other does not: to settle by hand, Zeus never merges.',
       },
       'no-upstream': {
         label: 'No upstream',

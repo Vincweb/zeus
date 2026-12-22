@@ -103,7 +103,8 @@ export const frFleet: Pick<Strings, keyof typeof enFleet> = {
       ahead: { label: 'À pousser', title: 'Ce clone a des commits qui ne sont pas sur GitHub.' },
       diverged: {
         label: 'Divergé',
-        title: 'Le clone et GitHub ont chacun des commits que l’autre n’a pas.',
+        title:
+          'Le clone et GitHub ont chacun des commits que l’autre n’a pas : à régler à la main, Zeus ne fusionne jamais.',
       },
       'no-upstream': {
         label: 'Sans amont',

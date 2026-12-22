@@ -102,7 +102,7 @@ export const RepoTable = ({
   const atlasColumn = repos.some((repo) => repo.atlas !== null || repo.auditable)
   const columns = atlasColumn ? 7 : 6
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-panel shadow-card">
+    <div className="@container overflow-x-auto rounded-xl border border-line bg-panel shadow-card">
       <table
         className={cx(
           'w-full border-collapse text-left',
@@ -132,8 +132,10 @@ export const RepoTable = ({
           return (
             <tbody key={group} data-pile={group}>
               <tr className="border-t border-line bg-raised">
-                <th colSpan={columns} scope="colgroup" className="px-4 py-1.5 font-normal">
-                  <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1">
+                <th colSpan={columns} scope="colgroup" className="p-0 font-normal">
+                  {/* As wide as what is seen of the table, and held there: on a narrow window the
+                      table scrolls sideways, and the action of a pile must not leave with it. */}
+                  <div className="sticky left-0 flex min-h-10 w-[100cqw] max-w-full flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1.5">
                     <button
                       type="button"
                       aria-expanded={open}
