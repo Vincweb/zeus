@@ -3,7 +3,7 @@ import type { ActionResult, RepoStatus } from '../../shared/types'
 import { ago, plural } from '../format'
 import { useT } from '../i18n'
 import { serverText } from '../i18n/server'
-import { needsUpdate, noUpdateBecause } from '../model'
+import { needsUpdate } from '../../shared/triage'
 import { AtlasCell, GitHubCell, MemoryBadge, SyncCell } from './RepoCells'
 import {
   ArrowDownIcon,
@@ -14,6 +14,7 @@ import {
   DownloadIcon,
   Language,
   LockIcon,
+  Spinner,
   cx,
 } from './ui'
 
@@ -145,27 +146,25 @@ export const RepoRow = ({
       <td className="px-3 py-2.5 text-[12px] whitespace-nowrap text-muted" title={moved ?? ''}>
         {ago(moved) || '—'}
       </td>
+      {/* A button only where there is something to do: the state says why there is none. */}
       <td className="py-2.5 pr-4 pl-3 text-right">
-        {local ? (
+        {local === null ? (
+          <Button busy={busy} onClick={() => onClone(repo)}>
+            {!busy && <DownloadIcon />}
+            {t.repoTable.clone}
+          </Button>
+        ) : needsUpdate(repo) ? (
           <Button
-            variant={needsUpdate(repo) ? 'primary' : 'ghost'}
+            variant="primary"
             busy={busy}
-            disabled={!needsUpdate(repo)}
             onClick={() => onUpdate(repo)}
-            title={
-              needsUpdate(repo)
-                ? t.repoTable.updateTitle
-                : t.repoTable.nothingToUpdate(noUpdateBecause(repo))
-            }
+            title={t.repoTable.updateTitle}
           >
             {!busy && <ArrowDownIcon />}
             {t.repoTable.update}
           </Button>
         ) : (
-          <Button busy={busy} onClick={() => onClone(repo)}>
-            {!busy && <DownloadIcon />}
-            {t.repoTable.clone}
-          </Button>
+          busy && <Spinner className="inline-block" />
         )}
       </td>
     </tr>

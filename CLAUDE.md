@@ -53,6 +53,9 @@ src/cli.ts              commandes : (page) · init · status · clone · update 
 src/shared/types.ts     le contrat entre serveur et page : ce que répond chaque route
 src/shared/repoTypes.ts, toolTypes.ts   ce qu'est un repo, ce qu'est un outil (repris par types.ts)
 src/shared/routes.ts    les URL de la page : `/`, `/fleet?root=…&workspace=…`, `/setup`
+src/shared/triage.ts    ce qu'il y a à faire d'un repo : en retard, modifié, à pousser, CI en échec
+                        (lus pareil par la page et `zeus mcp`), et les trois piles de la page ;
+                        details.ts : le détail arrivé après la liste
 src/server/
   home.ts               le dossier parent : `.zeus/`, sa recherche, sa config facultative
   machine.ts            ce que la machine a : git, gh, compte, SSH ; les comptes (workspaces)
@@ -88,9 +91,11 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
   components/Setup      choisir le dossier parent, sur une machine qui n'a jamais vu Zeus
   components/Opening    l'écran pendant la lecture d'une flotte
   components/Dashboard  une flotte : onglets par compte, repos, actions, outils ; ses morceaux à côté
-                        (DashboardHeader, AccountTabs, RepoToolbar) et son état dans des hooks
-                        (useConsole, useRepoActions, useFollowed)
-  components/RepoTable  le tableau des repos ; une ligne (RepoRow), ses cellules (RepoCells)
+                        (DashboardHeader, AccountTabs, Summary, RepoToolbar) et son état dans des
+                        hooks (useConsole, useRepoActions, useFollowed)
+  components/Summary    la phrase qui dit combien de clones sont à traiter, et les six filtres
+  components/RepoTable  le tableau des repos, en trois piles (à traiter, à jour, pas encore clonés) ;
+                        une ligne (RepoRow), ses cellules (RepoCells)
   components/TerminalSheet  le terminal de Zeus : le journal du serveur (Console), qui monte du bas
   components/Footer     la fin de page : version, liens, la langue
   i18n/                 la langue de la page : dictionnaires en/fr, découpés par écran (`en.fleet`…),
@@ -125,6 +130,15 @@ CONTRIBUTING.md         travailler sur Zeus lui-même
   `release.yml` vérifie qu'il nomme la version de `package.json`, puis publie. Ne pas renommer ce
   workflow (npm lui fait confiance par son nom), ni pousser un tag depuis un autre workflow (un tag
   poussé avec `GITHUB_TOKEN` ne déclenche rien).
+- **« À traiter » ne compte que des clones** (`src/shared/triage.ts`). Un repo qui n'est pas sur la
+  machine reste dans sa pile quelle que soit sa CI : il n'y a rien à y faire ici, et son détail
+  n'arrive qu'à la seconde passe — le compter ferait changer des lignes de pile pendant la lecture.
+  La phrase-titre, elle aussi, ne compte que des clones. Un test le tient ; le filtre « CI en
+  échec » de la page et le filtre `attention` de `zeus mcp`, eux, trouvent aussi ce qui n'est pas
+  cloné.
+- **Un bouton seulement là où il y a une action.** Pas de bouton grisé sur une ligne : l'état dit
+  pourquoi il n'y a rien à faire. Les actions d'une pile (« Tout mettre à jour », « Tout cloner… »)
+  sont sur sa ligne, et portent sur ce que le tableau montre.
 - **Lire n'écrit rien.** `status` ne fait ni fetch ni écriture ; « en retard » se juge sur le
   commit de tête de la branche par défaut que GitHub annonce, comparé à ce que le clone contient.
 - **GitHub coûte cher à interroger.** La liste d'un compte (noms, drapeaux) est rapide ; le détail

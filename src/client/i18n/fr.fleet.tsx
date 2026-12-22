@@ -47,39 +47,34 @@ export const frFleet: Pick<Strings, keyof typeof enFleet> = {
     clone: 'clone',
     clonesMany: 'clones',
     updateAllTitle: (clones: string) =>
-      `git fetch sur les ${clones} en retard, puis avance rapide là où rien ne s’y oppose. Jamais de merge.`,
-    nothingToUpdate: 'Rien à mettre à jour : aucun clone en vue n’est en retard sur GitHub',
+      `git fetch sur les ${clones} en retard du tableau, puis avance rapide là où rien ne s’y oppose. Jamais de merge.`,
     updateAll: 'Tout mettre à jour',
   },
 
   summary: {
-    all: 'Repos suivis',
-    cloned: (count: number) => `${count} clonés sur cette machine`,
+    toHandle: (count: number) => `${count} ${count > 1 ? 'repos' : 'repo'} à traiter`,
+    allCurrent: 'Tout est à jour',
+    nothingCloned: 'Rien n’est encore cloné sur cette machine',
+    noRepo: 'Aucun repo suivi',
+    scope: (followed: number, cloned: number) =>
+      `sur ${followed} ${followed > 1 ? 'suivis' : 'suivi'} · ${cloned} ${cloned > 1 ? 'clonés' : 'cloné'} sur cette machine`,
+    filters: 'Filtrer les repos',
+    all: 'Tout',
+    allHint: 'Tous les repos suivis',
     toClone: 'À cloner',
-    toCloneHint: 'sur GitHub, pas en local',
+    toCloneHint: 'Sur GitHub, pas sur cette machine',
     behind: 'En retard',
-    behindHint: 'GitHub a des commits en plus',
+    behindHint: 'GitHub a des commits que le clone n’a pas',
     dirty: 'Modifs en cours',
-    dirtyHint: 'fichiers non commités',
+    dirtyHint: 'Fichiers non commités',
     ahead: 'À pousser',
-    aheadHint: 'commits locaux non poussés',
+    aheadHint: 'Commits locaux non poussés',
     ci: 'CI en échec',
-    ciHint: 'sur la branche principale',
+    ciHint: 'Sur la branche principale',
   },
 
   nextSteps: {
     title: 'À faire ici',
-    notCloned: (count: number) =>
-      `${count} ${count > 1 ? 'repos pas encore clonés' : 'repo pas encore cloné'}`,
-    wouldGo: (folder: string, login: string) => (
-      <>
-        Chacun irait dans {mono(folder)}, le dossier du compte {login} : la même organisation que
-        sur GitHub.
-      </>
-    ),
-    severalAccounts:
-      'Sur plusieurs comptes. Choisis un compte dans les onglets pour cloner ce qui lui manque, ou clone un repo à la fois depuis sa ligne.',
-    cloneAll: 'Tout cloner…',
     claudeTitle: 'Claude ne voit pas encore cette flotte',
     claudeText: (label: string, above: string | null) => (
       <>
@@ -165,10 +160,16 @@ export const frFleet: Pick<Strings, keyof typeof enFleet> = {
       `git fetch, git switch ${branch ?? ''}, puis avance rapide s’il est en retard. La branche quittée garde ses commits.`,
     backTo: (branch: string | null) => `Revenir sur ${branch ?? ''}`,
     updateTitle: 'git fetch, puis avance rapide si rien ne s’y oppose. Jamais de merge.',
-    nothingToUpdate: (why: string) => `Rien à mettre à jour : ${why}`,
     update: 'Mettre à jour',
     clone: 'Cloner',
     noMatch: 'Aucun repo ne correspond.',
+    groups: {
+      attention: { title: 'À traiter', hint: 'en retard, modifié, à pousser ou CI en échec' },
+      current: { title: 'À jour', hint: 'rien à faire' },
+      uncloned: { title: 'Pas encore clonés', hint: 'sur GitHub, pas sur cette machine' },
+    },
+    cloneAll: 'Tout cloner…',
+    cloneAllPick: 'choisis un compte dans les onglets pour tout cloner',
     colRepo: 'Repo',
     colClone: 'Clone',
     colState: 'État',

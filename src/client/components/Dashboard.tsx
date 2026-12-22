@@ -11,15 +11,9 @@ import {
   switchToDefault,
   updateRepo,
 } from '../api'
-import {
-  countsOf,
-  leftOutOf,
-  needsUpdate,
-  ofWorkspace,
-  select,
-  withDetails,
-  type Filter,
-} from '../model'
+import { withDetails } from '../../shared/details'
+import { attentionCounts, needsUpdate } from '../../shared/triage'
+import { countsOf, leftOutOf, ofWorkspace, select, type Filter } from '../model'
 import { rememberHome } from '../recent'
 import { navigate } from '../router'
 import { useT } from '../i18n'
@@ -125,8 +119,11 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
   // organization is not read as the whole of it.
   const leftOut = (account ? [account] : accounts).reduce((sum, one) => sum + leftOutOf(one), 0)
   const counts = useMemo(() => countsOf(repos), [repos])
+  const attention = useMemo(() => attentionCounts(repos), [repos])
   const shown = useMemo(() => select(repos, filter, search), [repos, filter, search])
-  const missing = useMemo(() => repos.filter((repo) => repo.local === null), [repos])
+  const narrowed = filter !== 'all' || search.trim() !== ''
+  // What « Tout cloner » and « Tout mettre à jour » act on is what the table shows.
+  const missing = useMemo(() => shown.filter((repo) => repo.local === null), [shown])
   const names = useMemo(() => new Map(all.map((repo) => [repo.id, repo.remote.name])), [all])
 
   // A root that opened is one worth offering again on the welcome page.
@@ -153,7 +150,7 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
   }
 
   // Only the clones GitHub is ahead of: the others have nothing to bring.
-  const late = repos.filter(needsUpdate)
+  const late = shown.filter(needsUpdate)
   const updateAll = () =>
     runAll('update', late, PARALLEL_UPDATES, (repo) => updateRepo(root, repo.id))
 
@@ -236,7 +233,7 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
       />
 
       <div className="mt-4">
-        <Summary counts={counts} filter={filter} onFilter={setFilter} />
+        <Summary counts={counts} attention={attention} filter={filter} onFilter={setFilter} />
       </div>
 
       {tools.length > 0 && (
@@ -259,16 +256,6 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
         </div>
       )}
 
-      <div className="mt-5 empty:hidden">
-        <NextSteps
-          home={home}
-          account={single}
-          missing={missing}
-          busy={bulk !== null}
-          onCloneAll={() => setConfirmingAll(true)}
-        />
-      </div>
-
       <RepoToolbar
         search={search}
         onSearch={setSearch}
@@ -277,9 +264,6 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
         archived={archivedHere.length}
         leftOut={leftOut}
         reading={details.isFetching ? pending : null}
-        late={late.length}
-        busy={bulk !== null}
-        onUpdateAll={() => void updateAll()}
       />
 
       <div className="mt-3">
@@ -287,8 +271,15 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
           repos={shown}
           accounts={account === null && accounts.length > 1 ? accounts : []}
           atlasUrl={atlasUrl}
+          narrowed={narrowed}
           busy={busy}
           results={results}
+          bulk={{
+            busy: bulk !== null,
+            late: late.length,
+            onUpdateAll: () => void updateAll(),
+            onCloneAll: single ? () => setConfirmingAll(true) : null,
+          }}
           onClone={setCloning}
           onUpdate={({ id }) => void run(id, () => updateRepo(root, id))}
           onDefaultBranch={({ id }) => void run(id, () => switchToDefault(root, id))}
@@ -297,6 +288,7 @@ export const Dashboard = ({ root, workspace }: { root: string; workspace: string
       </div>
 
       <div className="mt-8 flex flex-col gap-6 empty:hidden">
+        <NextSteps home={home} />
         <Orphans orphans={orphans} />
         <Archived
           archived={archivedHere}

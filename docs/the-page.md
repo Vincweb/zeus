@@ -26,19 +26,37 @@ then the parent folder; then the accounts found. Zeus observes and says what to 
 ## The fleet
 
 <div align="center">
-<img src="media/workspace.png" alt="The acme workspace: five clones — two up to date, one of them with three modified files, one to push, two behind with their update button lit — and six repositories not cloned yet, each with its CI, open pull requests and issues, and a clone button" width="960">
+<img src="media/workspace.png" alt="The acme workspace: four clones to handle — two behind with their update button, one with three modified files and a failing CI, one to push —, one up to date, and six repositories not cloned yet, folded behind a “Clone all…” button; underneath, the command that declares Zeus to Claude Code" width="960">
 </div>
 
 In the header, Zeus's terminal and a window on driving the fleet from Claude; then one tab per
-workspace, six figures that filter, the tools folded beneath them, and the table of repositories
-grouped by folder — with “Update all” above it, and a code-atlas column where it is set up.
+workspace, a sentence that says how many clones there are to handle, six filters with their counts,
+the tools folded beneath them, and the table of repositories.
 
-At the end, two folded lists: the other git folders found under the root — without a remote,
-outside GitHub, from another account, not followed, no longer listed by GitHub — each with its
-reason, and the archived repositories that are not cloned.
+The table comes in three piles:
+
+| Pile           | What is in it                                                                                                                  | On its line                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| To handle      | the clones that are behind GitHub or have diverged from it, hold uncommitted files or unpushed commits, or whose CI is failing | “Update all”                  |
+| Up to date     | the clones with nothing to do                                                                                                  |                               |
+| Not cloned yet | what is on GitHub and not on this machine — folded while there are clones to look at                                           | “Clone all…”, for one account |
+
+What one click settles comes first among what is to handle. A row carries a button only where
+there is something to do — “Update” on a clone that is behind, “Clone” on a repository that is not
+there — and a code-atlas column shows where it is set up. A filter or a search unfolds whatever it
+finds, and “Update all” and “Clone all…” act on what the table shows.
+
+Only a clone is ever “to handle”: there is nothing to do here about a repository that is not on
+this machine, whatever its CI says — the “Failing CI” filter still finds it.
+
+Under the table: the command that declares Zeus to Claude Code, until it is declared; then two
+folded lists — the other git folders found under the root (without a remote, outside GitHub, from
+another account, not followed, no longer listed by GitHub), each with its reason, and the archived
+repositories that are not cloned.
 
 A large account is listed at once and detailed afterwards: the CI and pull requests of its
-repositories that are not cloned arrive a few seconds later, without holding the page.
+repositories that are not cloned arrive a few seconds later, without holding the page — and
+without moving a row from one pile to another.
 
 What “Update” does to a clone, and what it never does, is in [Updating a clone](updating.md). The
 tools, the code-atlas score and the Claude Code memory badge are in
