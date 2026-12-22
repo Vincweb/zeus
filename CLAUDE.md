@@ -42,7 +42,8 @@ que la page sait doit pouvoir se demander par un outil MCP.
 pnpm dev --root ..     # API :4900 (tsx watch) + page :4901 (Vite), sur le dossier au-dessus
 pnpm check             # lint + types + tests + build — avant de rendre la main
 pnpm test              # node:test, fichiers *.test.ts à côté du code
-pnpm format            # Prettier
+pnpm format            # Prettier (CI lance `pnpm format:check`, sur le code comme sur la doc)
+pnpm release patch     # une version : bump, commit, tag, push — voir `docs/releasing.md`
 ```
 
 ## Structure
@@ -80,6 +81,7 @@ src/server/
                         qu'elles partagent (context)
   server.ts             le serveur : qui est servi, l'API, la page
 src/client/             la page (React, TanStack Query, Tailwind v4)
+  public/               ce qui est servi tel quel : favicon, manifeste et icônes de l'application
   router.ts             l'écran courant, lu dans l'URL
   recent.ts             les dossiers déjà ouverts (localStorage — un confort, rien de plus)
   components/Welcome    l'accueil : choisir un dossier, installer Zeus ailleurs
@@ -94,6 +96,13 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
   i18n/                 la langue de la page : dictionnaires en/fr, découpés par écran (`en.fleet`…),
                         messages du serveur remis en français
   components/ZeusUpdate une version plus récente de Zeus : laquelle, la commande qui la prend
+scripts/                ce qui sert à produire Zeus, jamais publié : les images du README sur la
+                        flotte inventée (readme-images, demo-fleet), les icônes de l'application
+                        (app-icons), une version (release, version)
+README.md               la page du produit, celle du paquet sur npm : ce que c'est, démarrer, où lire la suite
+docs/                   la référence, une page par sujet (getting-started, the-page, cli, configuration,
+                        tools, claude-code, updating, security, releasing) ; `docs/media` : les images
+CONTRIBUTING.md         travailler sur Zeus lui-même
 ```
 
 ## Règles
@@ -103,9 +112,22 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
   les erreurs et messages du serveur et les descriptions des outils MCP sont en anglais : la page
   remet en français ceux qu'elle affiche (`i18n/serverRules.ts`, et son test) — un message nouveau
   ou reformulé côté serveur y a sa ligne.
-- **Le README est en anglais**, comme ceux de code-atlas et de claude-context-viewer : c'est la
-  page du paquet sur npm. Ses images (`docs/media`) sortent de `pnpm readme:images`, qui lance le
-  vrai Zeus sur une flotte inventée (`scripts/demo-fleet.ts`) — jamais de capture d'une vraie flotte.
+- **Le README et la doc sont en anglais**, comme ceux de code-atlas et de claude-context-viewer.
+  Le README est la page du paquet sur npm : il reste court, et le détail d'un sujet va dans sa page
+  de `docs/` — un comportement qui change se corrige là, pas dans les deux. Les images
+  (`docs/media`) sortent de `pnpm readme:images`, qui lance le vrai Zeus sur une flotte inventée
+  (`scripts/demo-fleet.ts`) — jamais de capture d'une vraie flotte.
+- **Dans le README, une image reste `<img src="docs/media/…">` et un lien vers la doc
+  `](docs/…)`** : la mise en ligne les réécrit vers les fichiers du tag (`release.yml`), et refuse
+  de publier s'il reste un chemin relatif d'une autre forme.
+- **La page s'installe comme une application, sans service worker.** Un manifeste et des icônes
+  (`src/client/public`, `pnpm app:icons`) suffisent à Chrome et Edge. Un service worker survivrait
+  au serveur sur `127.0.0.1:4900` et servirait une page périmée, ou celle d'une autre version :
+  ne pas en ajouter.
+- **Une version part d'un tag `v<version>` et de rien d'autre** : `pnpm release` le pose,
+  `release.yml` vérifie qu'il nomme la version de `package.json`, puis publie. Ne pas renommer ce
+  workflow (npm lui fait confiance par son nom), ni pousser un tag depuis un autre workflow (un tag
+  poussé avec `GITHUB_TOKEN` ne déclenche rien).
 - **Lire n'écrit rien.** `status` ne fait ni fetch ni écriture ; « en retard » se juge sur le
   commit de tête de la branche par défaut que GitHub annonce, comparé à ce que le clone contient.
 - **GitHub coûte cher à interroger.** La liste d'un compte (noms, drapeaux) est rapide ; le détail
