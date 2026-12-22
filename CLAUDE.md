@@ -98,7 +98,8 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
   components/ZeusUpdate une version plus récente de Zeus : laquelle, la commande qui la prend
 scripts/                ce qui sert à produire Zeus, jamais publié : les images du README sur la
                         flotte inventée (readme-images, demo-fleet), les icônes de l'application
-                        (app-icons), une version (release, version)
+                        (app-icons), une version (release, version), le README tel que npm
+                        le montre (package-readme.sh)
 README.md               la page du produit, celle du paquet sur npm : ce que c'est, démarrer, où lire la suite
 docs/                   la référence, une page par sujet (getting-started, the-page, cli, configuration,
                         tools, claude-code, updating, security, releasing) ; `docs/media` : les images
@@ -118,8 +119,9 @@ CONTRIBUTING.md         travailler sur Zeus lui-même
   (`docs/media`) sortent de `pnpm readme:images`, qui lance le vrai Zeus sur une flotte inventée
   (`scripts/demo-fleet.ts`) — jamais de capture d'une vraie flotte.
 - **Dans le README, une image reste `<img src="docs/media/…">` et un lien vers la doc
-  `](docs/…)`** : la mise en ligne les réécrit vers les fichiers du tag (`release.yml`), et refuse
-  de publier s'il reste un chemin relatif d'une autre forme.
+  `](docs/…)`** : la mise en ligne les réécrit vers les fichiers du tag
+  (`scripts/package-readme.sh`), et refuse de publier s'il reste un chemin relatif d'une autre
+  forme — la CI le rejoue sur une copie à chaque PR.
 - **La page s'installe comme une application, sans service worker.** Un manifeste et des icônes
   (`src/client/public`, `pnpm app:icons`) suffisent à Chrome et Edge. Un service worker survivrait
   au serveur sur `127.0.0.1:4900` et servirait une page périmée, ou celle d'une autre version :

@@ -39,17 +39,7 @@ jobs:
       # GitHub resolves and a package page does not. Point them at this tag's files, in the tarball
       # only: the repository keeps them relative.
       - name: Absolutise the README images and links for the package page
-        run: |
-          sed -i \
-            -e "s#src=\"docs/media/#src=\"https://raw.githubusercontent.com/$REPO/$TAG/docs/media/#g" \
-            -e "s#](docs/#](https://github.com/$REPO/blob/$TAG/docs/#g" \
-            -e "s#](CONTRIBUTING.md)#](https://github.com/$REPO/blob/$TAG/CONTRIBUTING.md)#g" \
-            README.md
-          grep -c 'raw.githubusercontent.com' README.md
-          if grep -nE 'src="docs/|\]\((docs/|[A-Za-z_-]+\.md)' README.md; then
-            echo "a relative path is left in the README: a package page would send it nowhere"
-            exit 1
-          fi
+        run: bash scripts/package-readme.sh README.md "$REPO" "$TAG"
         env:
           TAG: ${{ github.ref_name }}
           REPO: ${{ github.repository }}

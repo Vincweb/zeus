@@ -67,8 +67,10 @@ The page can also be kept as an app of its own, with its window and its icon and
 Chrome or Edge, open the page, then use the install button at the end of the address bar, or the
 install entry of the browser's menu.
 
-Two things to know about that window:
+Three things to know about that window:
 
+- **It opens on the welcome page**, where the folders Zeus follows are one click away — not on the
+  fleet you looked at last.
 - **It shows a Zeus that is running; it does not start one.** Start `zeus` first — `zeus --no-open`
   when the app's own window is the one you want. With no Zeus running, the window has nothing to
   show.

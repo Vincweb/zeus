@@ -34,8 +34,10 @@ took about a minute to reach npm.
 1. checks that the tag names the version in `package.json` — a tag pushed by hand under another
    number stops here, before anything is built;
 2. runs `pnpm check`;
-3. points the pictures and the links of the README at the tag's own files, in the tarball only: a
-   package page does not resolve relative paths;
+3. points the pictures and the links of the README at the tag's own files
+   (`scripts/package-readme.sh`), in the tarball only: a package page does not resolve relative
+   paths. CI runs the same script on a copy, so a path it would leave behind fails on the pull
+   request;
 4. packs the tarball and creates the GitHub Release with it, notes generated from the pull requests
    merged since the last one;
 5. publishes to npm without a token (trusted publishing), with provenance.
@@ -44,9 +46,13 @@ The tarball attached to each release also runs without a registry: `npx <URL of 
 
 ## When it fails
 
+- **The push is refused** (the network, a `main` that moved meanwhile): the commit and the tag
+  exist on this machine only, and nothing is published. Once `main` is level again, send both:
+  `git push --atomic origin main v<version>`.
 - **Before the GitHub Release** (the tag check, `pnpm check`): nothing is published. Fix it on
-  `main`, delete the tag (`git push origin :v<version>`, `git tag -d v<version>`), and release
-  again.
+  `main`, delete the tag (`git push origin :v<version>`, `git tag -d v<version>`), then run
+  `pnpm release` with no argument: the version is already in `package.json`, and `patch` would
+  skip a number.
 - **At the npm step**: the GitHub Release exists, npm has nothing. Run the workflow again from the
   Actions tab — the release is left as it is, and the publication is retried.
 - **After npm accepted it**: a published number is kept for good. The fix is the next patch.
@@ -68,4 +74,5 @@ each version then waiting for an approval.
 
 `npm login` — without `--scope`, which would rewrite the registry of `@vincweb` in `~/.npmrc` —
 then `npm publish`. The workflow rewrites the relative paths of the README before packing; a
-publication by hand has to do the same first, or the package page shows no picture.
+publication by hand has to do the same first (`scripts/package-readme.sh README.md Vincweb/zeus
+v<version>`, not to be committed), or the package page shows no picture.
