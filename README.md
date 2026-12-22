@@ -83,9 +83,6 @@ has to be named:
 npx --@vincweb:registry=https://registry.npmjs.org @vincweb/zeus
 ```
 
-Chrome and Edge can also keep the page as an app of its own, with its window and its icon — see
-[Getting started](docs/getting-started.md#keep-it-at-hand).
-
 ## Commands
 
 | Command                               | What it does                                                |

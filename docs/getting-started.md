@@ -63,21 +63,6 @@ is left is to clone — one repository at a time, or a whole account.
 Installed with `npm install -g @vincweb/zeus`, the `zeus` command opens your fleet from any folder
 beneath the parent folder.
 
-The page can also be kept as an app of its own, with its window and its icon and without a tab. In
-Chrome or Edge, open the page, then use the install button at the end of the address bar, or the
-install entry of the browser's menu.
-
-Three things to know about that window:
-
-- **It opens on the welcome page**, where the folders Zeus follows are one click away — not on the
-  fleet you looked at last.
-- **It shows a Zeus that is running; it does not start one.** Start `zeus` first — `zeus --no-open`
-  when the app's own window is the one you want. With no Zeus running, the window has nothing to
-  show.
-- **It remembers the address it was installed from**, `http://127.0.0.1:4900`. When port 4900 is
-  taken, Zeus moves to the next free one and says where it is; the app keeps opening 4900. Start
-  Zeus on its usual port, or install the app again from the address it printed.
-
 ## The language
 
 The page speaks English and French — a switch at the bottom of the page, remembered by the

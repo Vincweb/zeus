@@ -20,7 +20,6 @@ code keeps — worth reading before a first change, with or without an agent.
 
 ```sh
 pnpm build && pnpm readme:images   # docs/media, from the invented fleet (needs Chrome)
-pnpm app:icons                     # the icons the page is installed with (needs Chrome)
 ```
 
 The pictures come from `scripts/readme-images.ts`: the built Zeus, run for real in a throwaway
