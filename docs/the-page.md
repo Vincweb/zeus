@@ -6,12 +6,17 @@ beneath it, otherwise on the welcome page. It has three screens.
 ## Welcome
 
 <div align="center">
-<img src="media/welcome.png" alt="The welcome page: what Zeus is, a drawing of a fleet around its bolt with repositories up to date, behind, to push and not cloned, and the parent folders already followed on this machine — here ~/Projects, with its two workspaces" width="960">
+<img src="media/welcome.png" alt="The welcome page: what Zeus is, a button that opens ~/Projects with a shortcut to each of its two accounts, a drawing of a fleet around its bolt with repositories up to date, behind, to push and not cloned, and the parent folders already followed on this machine — here ~/Projects, with its two workspaces" width="960">
 </div>
 
 What Zeus is, the folders already followed, and how to install it elsewhere. It is also the way
 from one fleet to another: open a folder Zeus already follows, name another by its path, or set a
 new one up.
+
+The button under the pitch goes straight in. It opens the folder Zeus was started in, otherwise the
+one this browser opened last, and so does Enter as long as nothing on the page has the focus. When
+that folder holds several accounts, each has its own shortcut beside the button. With no folder to
+open yet, the button leads to choosing one.
 
 ## Choosing a folder
 

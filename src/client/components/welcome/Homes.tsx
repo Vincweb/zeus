@@ -1,22 +1,14 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import type { HomeCandidate } from '../../../shared/types'
 import { fleetPath, setupPath } from '../../../shared/routes'
-import { checkHome, fetchHomes } from '../../api'
+import { checkHome } from '../../api'
 import { ago, plural } from '../../format'
-import { forgetHome, useRecentHomes, type RecentHome } from '../../recent'
+import { forgetHome } from '../../recent'
 import { navigate } from '../../router'
-import { currentT, useT } from '../../i18n'
+import { useT } from '../../i18n'
 import { serverText } from '../../i18n/server'
 import { ArrowRightIcon, Badge, Button, CloseIcon, FolderIcon, Link, Spinner, cx } from '../ui'
-
-type Entry = { candidate: HomeCandidate; recent: RecentHome | undefined }
-
-/** The launch root first, then the ones opened most recently, then the rest by name. */
-const order = (a: Entry, b: Entry) =>
-  Number(b.candidate.isLaunch) - Number(a.candidate.isLaunch) ||
-  (b.recent?.openedAt ?? '').localeCompare(a.recent?.openedAt ?? '') ||
-  a.candidate.label.localeCompare(b.candidate.label, currentT().locale)
+import type { Entry } from './homeEntries'
+import { useHomes } from './useHomes'
 
 const Card = ({ candidate, recent }: Entry) => {
   const t = useT()
@@ -36,7 +28,7 @@ const Card = ({ candidate, recent }: Entry) => {
         </span>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-[15px] font-semibold">{candidate.name}</span>
+            <span className="max-w-full truncate text-[15px] font-semibold">{candidate.name}</span>
             {candidate.isLaunch && <Badge tone="accent">{t.homes.launchedHere}</Badge>}
             {recent && !candidate.isLaunch && <Badge>{t.homes.opened(ago(recent.openedAt))}</Badge>}
           </div>
@@ -59,7 +51,7 @@ const Card = ({ candidate, recent }: Entry) => {
     </>
   )
   return (
-    <li className="group relative">
+    <li className="group relative min-w-0">
       {broken ? (
         <div className="h-full rounded-xl border border-dashed border-line bg-panel p-4 opacity-90">
           {body}
@@ -155,24 +147,8 @@ const OpenByPath = () => {
  */
 export const Homes = () => {
   const t = useT()
-  const recents = useRecentHomes()
-  const remembered = recents.map((recent) => recent.root)
-  const homes = useQuery({
-    queryKey: ['homes', remembered.join('\n')],
-    queryFn: () => fetchHomes(remembered),
-    // Forgetting one re-asks with a shorter list: keep the cards on screen meanwhile.
-    placeholderData: (previous) => previous,
-  })
-
+  const { homes, entries } = useHomes()
   const here = homes.data?.here
-  const entries = (homes.data?.candidates ?? [])
-    .map((candidate): Entry => ({
-      candidate,
-      recent: recents.find((recent) => recent.root === candidate.root),
-    }))
-    // A remembered folder that is gone stays until forgotten; a forgotten one leaves at once.
-    .filter(({ candidate, recent }) => candidate.error === null || recent !== undefined)
-    .sort(order)
 
   return (
     <section

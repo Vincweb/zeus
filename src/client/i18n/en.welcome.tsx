@@ -18,6 +18,11 @@ export const enWelcome = {
     titleAccent: 'at a single glance.',
     text: 'Zeus follows the repositories of your GitHub accounts and their clones on this machine. It tells you which are behind, where uncommitted work is lying around, what CI says — and lets you clone or update in one click, never forcing a merge.',
     open: 'Open your fleet',
+    openHome: (name: string) => `Open ${name}`,
+    enter: 'Enter opens it too',
+    choose: 'Choose your projects folder',
+    orAccount: 'or straight to an account',
+    account: (home: string, account: string) => `Open ${home} on the account ${account}`,
     how: 'How it works',
   },
 

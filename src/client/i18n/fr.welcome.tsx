@@ -19,6 +19,11 @@ export const frWelcome: Pick<Strings, keyof typeof enWelcome> = {
     titleAccent: 'd’un seul regard.',
     text: 'Zeus suit les repos de tes comptes GitHub et leurs clones sur cette machine. Il te dit lesquels sont en retard, où traîne du travail pas encore commité, ce que dit la CI — et te laisse cloner ou mettre à jour d’un clic, sans jamais forcer un merge.',
     open: 'Ouvrir ta flotte',
+    openHome: (name) => `Ouvrir ${name}`,
+    enter: 'La touche Entrée l’ouvre aussi',
+    choose: 'Choisir ton dossier de projets',
+    orAccount: 'ou directement un compte',
+    account: (home, account) => `Ouvrir ${home} sur le compte ${account}`,
     how: 'Comment ça marche',
   },
 

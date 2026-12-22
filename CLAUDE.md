@@ -87,7 +87,8 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
   public/               ce qui est servi tel quel : le favicon
   router.ts             l'écran courant, lu dans l'URL
   recent.ts             les dossiers déjà ouverts (localStorage — un confort, rien de plus)
-  components/Welcome    l'accueil : choisir un dossier, installer Zeus ailleurs
+  components/Welcome    l'accueil : ce qu'est Zeus, choisir un dossier, installer Zeus ailleurs ;
+                        son bouton ouvre le dossier connu (welcome/Hero, homeEntries, useHomes)
   components/Setup      choisir le dossier parent, sur une machine qui n'a jamais vu Zeus
   components/Opening    l'écran pendant la lecture d'une flotte
   components/Dashboard  une flotte : onglets par compte, repos, actions, outils ; ses morceaux à côté
