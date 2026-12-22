@@ -309,6 +309,8 @@ type Shot = {
   ready?: string
   /** An element to bring to the top of the picture. */
   top?: string
+  /** An element inside a folded section to unfold first: the picture is of what it holds. */
+  unfold?: string
 }
 
 const main = async () => {
@@ -399,7 +401,7 @@ const main = async () => {
       await sleep(700)
     }
 
-    const shoot = async ({ name, url, width, height, ready, top }: Shot) => {
+    const shoot = async ({ name, url, width, height, ready, top, unfold }: Shot) => {
       await page.send('Emulation.setDeviceMetricsOverride', {
         width,
         height,
@@ -407,6 +409,13 @@ const main = async () => {
         mobile: false,
       })
       await open(url, ready)
+      if (unfold) {
+        const unfolded = await evaluate(
+          `(() => { const fold = document.querySelector(${JSON.stringify(unfold)})?.closest('details'); if (!fold) return false; fold.open = true; return true })()`,
+        )
+        if (unfolded !== true) throw new Error(`${name}: nothing to unfold at ${unfold}`)
+        await sleep(300)
+      }
       // A picture that starts further down is cut out of the whole page rather than scrolled to:
       // where the page sits after a scroll depends on what is still settling in it.
       const offset = top
@@ -441,7 +450,7 @@ const main = async () => {
         ready: 'table',
         top: 'input[type="search"]',
       },
-      // Shorter than the others: the page ends a little below its tools.
+      // Shorter than the others: the tools unfolded, and the top of the table under them.
       {
         name: 'tools',
         url: fleet,
@@ -449,6 +458,7 @@ const main = async () => {
         height: 720,
         ready: '#tools-title',
         top: '#tools-title',
+        unfold: '#tools-title',
       },
       { name: 'welcome', url: `${origin}/`, width: 1440, height: 900 },
       {
