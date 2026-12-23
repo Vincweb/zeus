@@ -30,6 +30,7 @@ export const RepoTable = ({
   atlasUrl,
   narrowed,
   selected,
+  marked,
   detailOf,
   busy,
   results,
@@ -49,6 +50,8 @@ export const RepoTable = ({
   narrowed: boolean
   /** The repository whose detail is open beside the list. */
   selected: string | null
+  /** The repository the keys are on. */
+  marked: string | null
   /** The address of the fleet with the detail of a repository open. */
   detailOf: (id: string) => string
   busy: ReadonlySet<string>
@@ -75,10 +78,11 @@ export const RepoTable = ({
   const toggle = (group: TriageGroup) =>
     setToggles({ narrowed, open: { ...chosen, [group]: !isOpen(group) } })
 
-  // A repository whose detail opens is shown in the list too: its pile unfolds, once.
-  if (selected !== revealed) {
-    setRevealed(selected)
-    const pile = piles.find((one) => one.repos.some((repo) => repo.id === selected))
+  // A repository whose detail opens, or that the keys reach, is shown: its pile unfolds, once.
+  const reached = selected ?? marked
+  if (reached !== revealed) {
+    setRevealed(reached)
+    const pile = piles.find((one) => one.repos.some((repo) => repo.id === reached))
     if (pile && !isOpen(pile.group)) {
       setToggles({ narrowed, open: { ...chosen, [pile.group]: true } })
     }
@@ -176,6 +180,7 @@ export const RepoTable = ({
                     repo={repo}
                     owned={owned}
                     selected={repo.id === selected}
+                    marked={repo.id === marked}
                     to={detailOf(repo.id)}
                     onOpen={onOpen}
                     atlasColumn={atlasColumn}

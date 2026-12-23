@@ -1,7 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { concernOf, type Concern } from '../../shared/triage'
 import type { ActionResult, RepoStatus } from '../../shared/types'
-import { openRepoInClaude } from '../api'
 import { ago, plural } from '../format'
 import { useT } from '../i18n'
 import { serverText } from '../i18n/server'
@@ -19,6 +18,7 @@ import {
   SparkIcon,
   cx,
 } from './ui'
+import type { ClaudeOpening } from './useOpenInClaude'
 
 type Standing = Concern | 'uncloned'
 
@@ -107,42 +107,6 @@ const StandingCard = ({
   )
 }
 
-/**
- * A session of the Claude app on the clone, opened empty: Claude is invited, never launched. The
- * server finds the folder itself — the page only names the repository.
- */
-const OpenInClaude = ({ root, id }: { root: string; id: string }) => {
-  const t = useT()
-  const [state, setState] = useState<'idle' | 'pending' | 'done'>('idle')
-  const [error, setError] = useState<string | null>(null)
-  const open = () => {
-    setState('pending')
-    setError(null)
-    openRepoInClaude(root, id)
-      .then(() => {
-        setState('done')
-        window.setTimeout(() => setState('idle'), 2500)
-      })
-      .catch((reason: unknown) => {
-        setState('idle')
-        setError(reason instanceof Error ? reason.message : t.common.requestFailed)
-      })
-  }
-  return (
-    <>
-      <Button busy={state === 'pending'} onClick={open} title={t.detail.openInClaudeTitle}>
-        {state !== 'pending' && <SparkIcon />}
-        {state === 'done' ? t.detail.openedInClaude : t.detail.openInClaude}
-      </Button>
-      {error && (
-        <p role="alert" className="order-last basis-full text-[12px] text-danger">
-          {error}
-        </p>
-      )}
-    </>
-  )
-}
-
 /** A square button that says what it does to a screen reader and on hover. */
 const IconButton = ({
   label,
@@ -173,31 +137,35 @@ const IconButton = ({
  * the list was built from — opening it asks nothing more.
  */
 export const RepoDetail = ({
-  root,
   repo,
   home,
   atlasUrl,
   busy,
   result,
+  claude,
   onPrevious,
   onNext,
   onClose,
+  onClaude,
   onClone,
   onUpdate,
   onDefaultBranch,
   onAudit,
 }: {
-  root: string
   repo: RepoStatus
   /** The parent folder, as the page names it: `~/Projects`. */
   home: string
   atlasUrl: string | null
   busy: boolean
   result: ActionResult | undefined
+  /** Where the opening of a session on this clone stands, once asked. */
+  claude: ClaudeOpening | null
   /** Null at either end of the list. */
   onPrevious: (() => void) | null
   onNext: (() => void) | null
   onClose: () => void
+  /** Opens a session of the Claude app on the clone: empty, nothing written, nothing sent. */
+  onClaude: (id: string) => void
   onClone: (repo: RepoStatus) => void
   onUpdate: (repo: RepoStatus) => void
   onDefaultBranch: (repo: RepoStatus) => void
@@ -211,9 +179,6 @@ export const RepoDetail = ({
       <div className="fixed inset-0 z-20 bg-black/40 xl:hidden" onClick={onClose} />
       <aside
         aria-labelledby="detail-title"
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') onClose()
-        }}
         className="fixed inset-y-0 right-0 z-30 flex w-[min(100vw,26rem)] flex-col border-l border-line bg-panel shadow-lift xl:sticky xl:top-0 xl:z-0 xl:h-screen xl:w-[25rem] xl:shrink-0 xl:self-start xl:shadow-none"
       >
         <header className="flex items-start gap-3 border-b border-line px-5 pt-4 pb-3.5">
@@ -271,7 +236,16 @@ export const RepoDetail = ({
         </div>
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
-          {local && <OpenInClaude key={repo.id} root={root} id={repo.id} />}
+          {local && (
+            <Button
+              busy={claude?.phase === 'pending'}
+              onClick={() => onClaude(repo.id)}
+              title={t.detail.openInClaudeTitle}
+            >
+              {claude?.phase !== 'pending' && <SparkIcon />}
+              {claude?.phase === 'done' ? t.detail.openedInClaude : t.detail.openInClaude}
+            </Button>
+          )}
           <a
             href={remote.url}
             target="_blank"
@@ -280,6 +254,11 @@ export const RepoDetail = ({
           >
             {t.detail.onGitHub}
           </a>
+          {claude?.phase === 'failed' && (
+            <p role="alert" className="basis-full text-[12px] text-danger">
+              {claude.error}
+            </p>
+          )}
         </footer>
       </aside>
     </>

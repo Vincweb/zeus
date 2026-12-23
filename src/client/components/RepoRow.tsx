@@ -40,6 +40,7 @@ export const RepoRow = ({
   repo,
   owned,
   selected,
+  marked,
   to,
   onOpen,
   atlasColumn,
@@ -56,6 +57,8 @@ export const RepoRow = ({
   owned: boolean
   /** Its detail is the one open beside the list. */
   selected: boolean
+  /** The keys are on this row: Enter opens its detail. */
+  marked: boolean
   /** The address of the fleet with its detail open. */
   to: string
   onOpen: (id: string) => void
@@ -80,8 +83,8 @@ export const RepoRow = ({
   // The row whose detail opens from elsewhere — the next one, a link — comes into view.
   const row = useRef<HTMLTableRowElement>(null)
   useEffect(() => {
-    if (selected) row.current?.scrollIntoView({ block: 'nearest' })
-  }, [selected])
+    if (selected || marked) row.current?.scrollIntoView({ block: 'nearest' })
+  }, [selected, marked])
   const state = (
     <>
       <SyncCell repo={repo} />
@@ -118,6 +121,7 @@ export const RepoRow = ({
       className={cx(
         'cursor-pointer border-t border-line-soft align-top',
         selected ? 'bg-accent-soft' : 'hover:bg-raised',
+        marked && 'shadow-[inset_3px_0_0_var(--color-accent-fill)]',
       )}
     >
       <td className="py-2.5 pr-3 pl-4">

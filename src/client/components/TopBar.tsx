@@ -1,12 +1,13 @@
 import type { FleetSection } from '../../shared/routes'
 import { clock } from '../format'
 import { useT } from '../i18n'
+import { CommandsHint } from './Commands'
 import { Button, RefreshIcon, SearchIcon, SparkIcon } from './ui'
 import type { Bulk } from './useRepoActions'
 
 /**
- * The top of a fleet's page: the search that narrows its repositories, when it was read, and what
- * acts on the whole of it.
+ * The top of a fleet's page: the search that narrows its repositories, the way into the command
+ * palette, when the fleet was read, and what acts on the whole of it.
  */
 export const TopBar = ({
   section,
@@ -18,6 +19,7 @@ export const TopBar = ({
   claude,
   onRefresh,
   onClaude,
+  onCommands,
 }: {
   section: FleetSection
   search: string
@@ -29,6 +31,8 @@ export const TopBar = ({
   claude: boolean
   onRefresh: () => void
   onClaude: () => void
+  /** Opens the command palette. */
+  onCommands: () => void
 }) => {
   const t = useT()
   return (
@@ -39,6 +43,7 @@ export const TopBar = ({
           <span className="sr-only">{t.dashboard.search}</span>
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-faint" />
           <input
+            id="fleet-search"
             type="search"
             value={search}
             onChange={(event) => onSearch(event.target.value)}
@@ -47,6 +52,10 @@ export const TopBar = ({
           />
         </label>
       )}
+      <Button id="open-commands" onClick={onCommands} title={t.palette.openTitle} className="h-8">
+        {t.palette.open}
+        <CommandsHint />
+      </Button>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         <span className="text-[12px] text-faint" aria-live="polite">
           {bulk

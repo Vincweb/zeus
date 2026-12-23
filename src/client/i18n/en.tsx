@@ -3,6 +3,7 @@ import { enWelcome } from './en.welcome'
 import { enFleet } from './en.fleet'
 import { enActions } from './en.actions'
 import { enDetail } from './en.detail'
+import { enCommands } from './en.commands'
 
 /**
  * Every word the page shows, in English. The French file mirrors this object key for key — the
@@ -58,6 +59,7 @@ Change nothing for now: no clone, no update, no change in any repository. To wor
   ...enFleet,
   ...enActions,
   ...enDetail,
+  ...enCommands,
 }
 
 export type Strings = typeof en

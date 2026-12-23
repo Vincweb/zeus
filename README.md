@@ -46,7 +46,8 @@ folder. There is nothing to list and nothing to sort, so there is nothing to kee
 
 - **The real state of every repository, touching nothing.** Behind GitHub, uncommitted changes,
   commits to push, CI, open pull requests, repositories never cloned, git folders nobody follows —
-  one entry per GitHub account, and what there is to handle at the top of the table.
+  one entry per GitHub account, what there is to handle at the top of the table, and each
+  repository in full beside it. `⌘K` finds a repository or an action from anywhere.
 - **Clone and update, straight ahead.** One repository or the whole fleet: a fetch, then a
   fast-forward wherever nothing stands in the way. Never a merge, a rebase or a stash.
 - **Cross-project tools.** code-atlas, Claude Code plugins and your own: where each one is in
@@ -115,7 +116,7 @@ two fit together are in [Working with Claude Code](docs/claude-code.md).
 | Page                                            | What it covers                                                           |
 | ----------------------------------------------- | ------------------------------------------------------------------------ |
 | [Getting started](docs/getting-started.md)      | prerequisites, first run, a new machine, keeping Zeus at hand, upgrading |
-| [The page](docs/the-page.md)                    | the welcome page, choosing a folder, the fleet, Zeus's terminal          |
+| [The page](docs/the-page.md)                    | the welcome page, the fleet, the detail of a repository, the keyboard    |
 | [Command line](docs/cli.md)                     | every command and option                                                 |
 | [The model and `.zeus/`](docs/configuration.md) | one parent folder, where each thing is read, the optional config         |
 | [Cross-project tools](docs/tools.md)            | install recipes, detection, running a tool, code-atlas scores, versions  |

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { RepoStatus } from '../../shared/types'
-import { fleetPath, type FleetSection } from '../../shared/routes'
+import type { FleetSection } from '../../shared/routes'
 import { auditRepo, cloneRepo, switchToDefault, updateRepo } from '../api'
 import { attentionCounts, needsUpdate, triage } from '../../shared/triage'
 import { countsOf, leftOutOf, ofWorkspace, select, type Filter } from '../model'
@@ -12,6 +12,7 @@ import { Archived } from './Archived'
 import { CloneAllDialog } from './CloneAllDialog'
 import { ClaudeDialog } from './ClaudeDialog'
 import { CloneDialog } from './CloneDialog'
+import { Commands, type Overlay } from './Commands'
 import { Footer } from './Footer'
 import { NextSteps } from './NextSteps'
 import { Opening } from './Opening'
@@ -30,7 +31,9 @@ import { ZeusUpdate } from './ZeusUpdate'
 import { useConsole } from './useConsole'
 import { useFleet } from './useFleet'
 import { useFollowed } from './useFollowed'
+import { useOpenInClaude } from './useOpenInClaude'
 import { useRepoActions } from './useRepoActions'
+import { useRepoCursor } from './useRepoCursor'
 
 /** How many clones are fetched at once by « Tout mettre à jour ». */
 const PARALLEL_UPDATES = 4
@@ -71,6 +74,7 @@ export const Dashboard = ({
   } = useConsole(status.isSuccess)
 
   const [claudeOpen, setClaudeOpen] = useState(false)
+  const [overlay, setOverlay] = useState<Overlay>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
   const [cloning, setCloning] = useState<RepoStatus | null>(null)
@@ -107,6 +111,22 @@ export const Dashboard = ({
   }, [root, name, logins])
 
   const { busy, results, bulk, run, runAll } = useRepoActions(refresh)
+  const claude = useOpenInClaude(root)
+  // A part of the fleet the URL names and this folder does not have falls back on its repositories.
+  const section =
+    (asked === 'tools' && !status.data?.tools.length) ||
+    (asked === 'folders' && !status.data?.orphans.length)
+      ? 'repos'
+      : asked
+  const cursor = useRepoCursor({
+    root,
+    workspace,
+    listing: section === 'repos',
+    opened,
+    all,
+    listed,
+  })
+  const { detailed } = cursor
   const followed = useFollowed({ root, workspace, refresh })
 
   const clone = (repo: RepoStatus, folder: string) => {
@@ -139,11 +159,6 @@ export const Dashboard = ({
   const archivedHere = account
     ? archived.filter((repo) => repo.workspace === account.login)
     : archived
-  // A part of the fleet the URL names and this folder does not have falls back on its repositories.
-  const section =
-    (asked === 'tools' && tools.length === 0) || (asked === 'folders' && orphans.length === 0)
-      ? 'repos'
-      : asked
   const versions = toolVersions?.versions ?? {}
   // Another account, another part of the fleet: the same screen, looked at afresh.
   const go = (to: string) => {
@@ -152,14 +167,6 @@ export const Dashboard = ({
     window.scrollTo({ top: 0 })
   }
 
-  // The detail of a repository opens beside the list, and its address says which: a name the
-  // fleet does not hold opens nothing. The one before and the one after are those of the list.
-  const detailOf = (id: string | null) => fleetPath(root, workspace, { repo: id })
-  const open = (id: string | null) => navigate(detailOf(id), { replace: true })
-  const detailed = section === 'repos' ? (all.find((repo) => repo.id === opened) ?? null) : null
-  const at = detailed ? listed.findIndex((repo) => repo.id === detailed.id) : -1
-  const before = listed[at - 1]
-  const after = listed[at + 1]
   const owned = account === null && accounts.length > 1
   const onRepo = {
     onClone: setCloning,
@@ -202,6 +209,7 @@ export const Dashboard = ({
             claude={home.claude.connected}
             onRefresh={() => void refresh(true)}
             onClaude={() => setClaudeOpen(true)}
+            onCommands={() => setOverlay('palette')}
           />
 
           {warnings.length > 0 && (
@@ -258,7 +266,8 @@ export const Dashboard = ({
                     atlasUrl={atlasUrl}
                     narrowed={narrowed}
                     selected={detailed?.id ?? null}
-                    detailOf={detailOf}
+                    marked={detailed ? null : (cursor.current?.id ?? null)}
+                    detailOf={cursor.detailOf}
                     busy={busy}
                     results={results}
                     bulk={{
@@ -267,7 +276,7 @@ export const Dashboard = ({
                       onUpdateAll: () => void updateAll(),
                       onCloneAll: single ? () => setConfirmingAll(true) : null,
                     }}
-                    onOpen={open}
+                    onOpen={cursor.open}
                     {...onRepo}
                   />
                 </div>
@@ -297,18 +306,49 @@ export const Dashboard = ({
 
       {detailed && (
         <RepoDetail
-          root={root}
           repo={detailed}
           home={home.label}
           atlasUrl={atlasUrl}
           busy={busy.has(detailed.id)}
           result={results[detailed.id]}
-          onPrevious={before ? () => open(before.id) : null}
-          onNext={after ? () => open(after.id) : null}
-          onClose={() => open(null)}
+          claude={claude.opening?.id === detailed.id ? claude.opening : null}
+          onPrevious={cursor.before && (() => cursor.move(-1))}
+          onNext={cursor.after && (() => cursor.move(1))}
+          onClose={cursor.close}
+          onClaude={claude.open}
           {...onRepo}
         />
       )}
+
+      <Commands
+        overlay={overlay}
+        onOverlay={setOverlay}
+        root={root}
+        workspace={account?.login ?? null}
+        home={home}
+        accounts={accounts}
+        has={{ tools: tools.length > 0, folders: orphans.length > 0 }}
+        repos={all}
+        listed={listed}
+        current={cursor.current}
+        detail={detailed !== null}
+        busy={busy}
+        late={bulk ? 0 : late.length}
+        terminalOpen={consoleOpen}
+        act={{
+          ...onRepo,
+          open: cursor.open,
+          go,
+          move: cursor.move,
+          close: cursor.close,
+          onClaude: claude.open,
+          refresh: () => void refresh(true),
+          terminal: toggleConsole,
+          updateAll: () => void updateAll(),
+          drive: () => setClaudeOpen(true),
+          accounts: followed.editAccounts,
+        }}
+      />
 
       {claudeOpen && <ClaudeDialog root={root} home={home} onClose={() => setClaudeOpen(false)} />}
 
