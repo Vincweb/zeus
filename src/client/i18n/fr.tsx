@@ -3,6 +3,7 @@ import type { Strings } from './en'
 import { frWelcome } from './fr.welcome'
 import { frFleet } from './fr.fleet'
 import { frActions } from './fr.actions'
+import { frDetail } from './fr.detail'
 
 /** La page en français : le même objet que `en.tsx`, clé pour clé — le type y veille. */
 export const fr: Strings = {
@@ -54,4 +55,5 @@ Ne modifie rien pour l'instant : pas de clone, pas de mise à jour, aucun change
   ...frWelcome,
   ...frFleet,
   ...frActions,
+  ...frDetail,
 }

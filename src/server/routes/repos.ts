@@ -1,8 +1,9 @@
-import { CODE_ATLAS } from '../../shared/routes'
+import { CODE_ATLAS, claudeLink } from '../../shared/routes'
 import { cloneRepo, switchRepoToDefault, updateRepo } from '../actions'
 import { auditRepo } from '../atlas'
+import { openUrl } from '../browser'
 import { loadHome } from '../home'
-import { rootOf } from '../http'
+import { Refusal, rootOf } from '../http'
 import { asString } from '../json'
 import { collectDetails } from '../status'
 import { onRepo, toolOf, type Handler } from './context'
@@ -43,4 +44,22 @@ export const audit = onRepo(async ({ journal, forget }, repo, { root }) => {
   )
   forget(root)
   return { id: repo.id, ok, outcome: ok ? 'audited' : 'failed', message }
+})
+
+/**
+ * A session of the Claude app on the clone of a repository, opened empty: Claude is invited, never
+ * launched. The folder is the one this server found for the repository — a repository that is not
+ * cloned has none.
+ */
+export const openInClaude = onRepo(async (_context, repo) => {
+  if (!repo.local) {
+    throw new Refusal(409, `${repo.id} is not cloned: there is no folder to open a session on`)
+  }
+  try {
+    await openUrl(claudeLink('', repo.local.path))
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'unknown error'
+    throw new Refusal(502, `the Claude app did not open: ${reason}`)
+  }
+  return { opened: true }
 })

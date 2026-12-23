@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { withDetails } from './details'
 import type { LocalRepo, RemoteRepo, RepoDetail, RepoStatus } from './repoTypes'
-import { attentionCounts, needsAttention, triage, triageOf } from './triage'
+import { attentionCounts, concernOf, needsAttention, triage, triageOf } from './triage'
 
 const remote = (name: string, extra: Partial<RemoteRepo> = {}): RemoteRepo => ({
   fullName: `acme/${name}`,
@@ -166,4 +166,23 @@ test('the figures are about clones only', () => {
     uncloned('far', { ci: 'failure' }),
   ]
   assert.deepEqual(attentionCounts(fleet), { clones: 3, attention: 2 })
+})
+
+test('names the first thing to handle about a repository, the most pressing first', () => {
+  const late = repo('late', { sync: 'behind', local: clone('late', { dirtyFiles: 2, ahead: 1 }) })
+  assert.equal(concernOf(late), 'update')
+  assert.equal(concernOf(repo('split', { sync: 'diverged' })), 'diverged')
+  const busy = repo('busy', { local: clone('busy', { dirtyFiles: 2, ahead: 1 }) })
+  assert.equal(concernOf(busy), 'dirty')
+  assert.equal(
+    concernOf(repo('ahead', { sync: 'ahead', local: clone('ahead', { ahead: 1 }) })),
+    'ahead',
+  )
+  assert.equal(concernOf(repo('red', { remote: remote('red', { ci: 'failure' }) })), 'ci')
+  assert.equal(concernOf(repo('fine')), null)
+})
+
+test('has nothing to update about a repository that is not cloned, whatever GitHub holds', () => {
+  const away = repo('away', { local: null, sync: 'not-cloned', remoteHasNew: true })
+  assert.equal(concernOf(away), null)
 })

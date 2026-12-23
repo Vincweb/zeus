@@ -9,8 +9,9 @@
 export const WELCOME_PATH = '/'
 
 /**
- * One root: its repositories, tools and stray folders. `?root=`, `&workspace=` for one account, and
- * `&show=` for what the folder holds besides its repositories.
+ * One root: its repositories, tools and stray folders. `?root=`, `&workspace=` for one account,
+ * `&show=` for what the folder holds besides its repositories, and `&repo=` for the repository
+ * whose detail is open beside the list.
  */
 export const FLEET_PATH = '/fleet'
 
@@ -32,16 +33,20 @@ export const SETUP_PATH = '/setup'
  */
 const folder = (dir: string) => encodeURIComponent(dir).replace(/%2F/g, '/')
 
-/** The repositories are what a fleet opens on: only another section is named in the URL. */
+/**
+ * The repositories are what a fleet opens on: only another section is named in the URL. `repo` is
+ * the `owner/name` of the repository whose detail is open.
+ */
 export const fleetPath = (
   root: string,
   workspace: string | null = null,
-  { section = 'repos' }: { section?: FleetSection } = {},
+  { section = 'repos', repo = null }: { section?: FleetSection; repo?: string | null } = {},
 ) =>
   [
     `${FLEET_PATH}?root=${folder(root)}`,
     workspace ? `&workspace=${encodeURIComponent(workspace)}` : '',
     section === 'repos' ? '' : `&show=${section}`,
+    repo ? `&repo=${folder(repo)}` : '',
   ].join('')
 
 export const setupPath = (dir = '') =>

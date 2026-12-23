@@ -55,6 +55,9 @@ there is something to do — “Update” on a clone that is behind, “Clone”
 there — and a code-atlas column shows where it is set up. A filter or a search unfolds whatever it
 finds, and “Update all” and “Clone all…” act on what the table shows.
 
+Where the table lacks the room — a small window, or the detail of a repository open beside it — it
+keeps the name, the state, what GitHub says and the button, and leaves the rest to that detail.
+
 Only a clone is ever “to handle”: there is nothing to do here about a repository that is not on
 this machine, whatever its CI says — the “Failing CI” filter still finds it.
 
@@ -70,6 +73,32 @@ reason. Zeus never touches them.
 A large account is listed at once and detailed afterwards: the CI and pull requests of its
 repositories that are not cloned arrive a few seconds later, without holding the page — and
 without moving a row from one pile to another.
+
+### The detail of a repository
+
+<div align="center">
+<img src="media/detail.png" alt="The storefront repository opened beside the list: behind by three commits, with its update button; then its clone — folder, branch, gap, changes —, what GitHub says — CI, pull requests, issues — and what code-atlas and Claude Code hold on it; the table, narrowed, keeps the name, the state, GitHub and the button" width="960">
+</div>
+
+A click on a row opens the repository beside the list, which stays in view and in reach; on a
+narrow window it comes over the page. Its address says which one is open (`&repo=owner/name`), so
+it can be kept or sent.
+
+At the top, the first thing there is to handle — behind, diverged, uncommitted files, commits to
+push, a failing CI, or not cloned — in a sentence, with the button that settles it where there is
+one. Then:
+
+| Part       | What it says                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
+| Clone      | its folder, with a button that copies the path; its branch and what it follows; the gap; the changes |
+| GitHub     | the CI and a link to its runs, the open pull requests and issues, the default branch                 |
+| code-atlas | the recorded score, family by family — or “Audit”, where there is none yet                           |
+| Claude     | whether a `CLAUDE.md` is there, and what claude-context-viewer finds in the memory                   |
+
+“Back to main”, on a clone that is on another branch with nothing uncommitted, is there too. “Open
+in Claude” opens a session of the Claude app on the folder of the clone — empty: nothing is
+written in it, nothing is sent. Nothing here is asked again of GitHub or of the disk: the detail
+is read from what the list already holds.
 
 What “Update” does to a clone, and what it never does, is in [Updating a clone](updating.md). The
 tools, the code-atlas score and the Claude Code memory badge are in

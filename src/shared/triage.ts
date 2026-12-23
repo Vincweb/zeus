@@ -40,9 +40,33 @@ export type TriageGroup = (typeof TRIAGE_GROUPS)[number]
 export const triageOf = (repo: RepoStatus): TriageGroup =>
   repo.local === null ? 'uncloned' : needsAttention(repo) ? 'attention' : 'current'
 
-/** Among what is to handle: what one click settles first, then what is to settle by hand. */
-const urgency = (repo: RepoStatus) =>
-  needsUpdate(repo) ? 0 : repo.sync === 'diverged' ? 1 : isDirty(repo) ? 2 : isAhead(repo) ? 3 : 4
+/** What there can be to handle about a clone, the most pressing first. */
+export const CONCERNS = ['update', 'diverged', 'dirty', 'ahead', 'ci'] as const
+
+export type Concern = (typeof CONCERNS)[number]
+
+/**
+ * The first thing to handle about a repository: what one click settles, then what is to settle by
+ * hand, then what is only to know. Null when there is nothing.
+ */
+export const concernOf = (repo: RepoStatus): Concern | null =>
+  needsUpdate(repo)
+    ? 'update'
+    : repo.sync === 'diverged'
+      ? 'diverged'
+      : isDirty(repo)
+        ? 'dirty'
+        : isAhead(repo)
+          ? 'ahead'
+          : hasFailingCi(repo)
+            ? 'ci'
+            : null
+
+/** Among what is to handle: the order of its first concern. */
+const urgency = (repo: RepoStatus) => {
+  const concern = concernOf(repo)
+  return concern === null ? CONCERNS.length : CONCERNS.indexOf(concern)
+}
 
 /**
  * A fleet in its piles, the empty ones left out. What is to handle comes sorted by what is the

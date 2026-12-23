@@ -1,22 +1,11 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { RepoStatus } from '../../shared/types'
-import { WELCOME_PATH, type FleetSection } from '../../shared/routes'
-import {
-  auditRepo,
-  cloneRepo,
-  fetchDetails,
-  fetchStatus,
-  fetchToolVersions,
-  switchToDefault,
-  updateRepo,
-} from '../api'
-import { withDetails } from '../../shared/details'
-import { attentionCounts, needsUpdate } from '../../shared/triage'
+import { fleetPath, type FleetSection } from '../../shared/routes'
+import { auditRepo, cloneRepo, switchToDefault, updateRepo } from '../api'
+import { attentionCounts, needsUpdate, triage } from '../../shared/triage'
 import { countsOf, leftOutOf, ofWorkspace, select, type Filter } from '../model'
 import { rememberHome } from '../recent'
 import { navigate } from '../router'
-import { useT } from '../i18n'
 import { serverText } from '../i18n/server'
 import { AccountsDialog } from './AccountsDialog'
 import { Archived } from './Archived'
@@ -27,17 +16,19 @@ import { Footer } from './Footer'
 import { NextSteps } from './NextSteps'
 import { Opening } from './Opening'
 import { Orphans } from './Orphans'
-import { RepoTable } from './RepoTable'
 import { RepoCount } from './RepoCount'
+import { RepoDetail } from './RepoDetail'
+import { RepoTable } from './RepoTable'
 import { ReposDialog } from './ReposDialog'
 import { Sidebar } from './Sidebar'
 import { Summary } from './Summary'
 import { TerminalDock } from './TerminalDock'
 import { Tools, toolsStanding } from './Tools'
 import { TopBar } from './TopBar'
+import { Unreadable } from './Unreadable'
 import { ZeusUpdate } from './ZeusUpdate'
-import { Button, Link, RefreshIcon } from './ui'
 import { useConsole } from './useConsole'
+import { useFleet } from './useFleet'
 import { useFollowed } from './useFollowed'
 import { useRepoActions } from './useRepoActions'
 
@@ -49,38 +40,21 @@ const PARALLEL_CLONES = 3
 
 /**
  * One parent folder: its workspaces — one per GitHub account —, their repositories, what can be
- * done to them, the tools and the stray folders. The account in view and the part of the fleet on
- * screen come from the URL.
+ * done to them, the tools and the stray folders. The account in view, the part of the fleet on
+ * screen and the repository whose detail is open come from the URL.
  */
 export const Dashboard = ({
   root,
   workspace,
   section: asked,
+  repo: opened,
 }: {
   root: string
   workspace: string | null
   section: FleetSection
+  repo: string | null
 }) => {
-  const t = useT()
-  const queryClient = useQueryClient()
-  // The first read and « Actualiser » ask GitHub again; the re-read after an action does not.
-  const fresh = useRef(true)
-  const status = useQuery({
-    queryKey: ['status', root],
-    queryFn: () => {
-      const askGitHub = fresh.current
-      fresh.current = false
-      return fetchStatus(root, askGitHub)
-    },
-  })
-  // A large account is listed first and detailed after: its CI and counts arrive here.
-  const pending = status.data?.pendingDetails ?? 0
-  const details = useQuery({
-    queryKey: ['details', root, status.data?.generatedAt],
-    queryFn: () => fetchDetails(root),
-    enabled: pending > 0,
-    staleTime: Infinity,
-  })
+  const { status, all, reading, toolVersions, refresh, refreshTools } = useFleet(root)
   const {
     entries,
     running,
@@ -96,25 +70,12 @@ export const Dashboard = ({
     dismiss,
   } = useConsole(status.isSuccess)
 
-  // How the installed tools compare with their latest release: npm and GitHub are asked, so it
-  // comes once the page is up, and is kept a while.
-  const toolVersions = useQuery({
-    queryKey: ['tool-versions', root],
-    queryFn: () => fetchToolVersions(root),
-    enabled: status.isSuccess,
-    staleTime: 10 * 60 * 1000,
-  })
-
   const [claudeOpen, setClaudeOpen] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
   const [cloning, setCloning] = useState<RepoStatus | null>(null)
   const [confirmingAll, setConfirmingAll] = useState(false)
 
-  const all = useMemo(
-    () => withDetails(status.data?.repos ?? [], details.data?.details),
-    [status.data, details.data],
-  )
   const accounts = useMemo(
     () => (status.data?.workspaces ?? []).filter((account) => !account.hidden),
     [status.data],
@@ -130,6 +91,8 @@ export const Dashboard = ({
   const counts = useMemo(() => countsOf(repos), [repos])
   const attention = useMemo(() => attentionCounts(repos), [repos])
   const shown = useMemo(() => select(repos, filter, search), [repos, filter, search])
+  // In the order of the table: its three piles, one after the other.
+  const listed = useMemo(() => triage(shown).flatMap((pile) => pile.repos), [shown])
   const narrowed = filter !== 'all' || search.trim() !== ''
   // What « Tout cloner » and « Tout mettre à jour » act on is what the table shows.
   const missing = useMemo(() => shown.filter((repo) => repo.local === null), [shown])
@@ -142,13 +105,6 @@ export const Dashboard = ({
     if (name !== undefined)
       rememberHome({ root, name, accounts: logins.split(',').filter(Boolean) })
   }, [root, name, logins])
-
-  const refresh = (askGitHub = false) => {
-    fresh.current = askGitHub
-    // What was just done is in the journal: the console and its badge follow.
-    void queryClient.invalidateQueries({ queryKey: ['journal'] })
-    return queryClient.invalidateQueries({ queryKey: ['status', root] })
-  }
 
   const { busy, results, bulk, run, runAll } = useRepoActions(refresh)
   const followed = useFollowed({ root, workspace, refresh })
@@ -174,24 +130,7 @@ export const Dashboard = ({
 
   if (status.isError) {
     return (
-      <div className="grid min-h-screen place-content-center px-6">
-        <div className="max-w-lg rounded-xl border border-line bg-panel p-5 shadow-card">
-          <h1 className="text-[15px] font-semibold">{t.dashboard.unreadable}</h1>
-          <p className="mt-1 font-mono text-[12px] break-all text-muted">{root}</p>
-          <p className="mt-2 text-[13px] text-danger">{status.error.message}</p>
-          <div className="mt-4 flex gap-2">
-            <Button onClick={() => void refresh(true)}>
-              <RefreshIcon /> {t.dashboard.retry}
-            </Button>
-            <Link
-              to={WELCOME_PATH}
-              className="inline-flex h-7 items-center rounded-md px-2.5 text-[12px] font-medium text-accent hover:underline"
-            >
-              {t.dashboard.chooseOther}
-            </Link>
-          </div>
-        </div>
-      </div>
+      <Unreadable root={root} message={status.error.message} onRetry={() => void refresh(true)} />
     )
   }
 
@@ -205,12 +144,28 @@ export const Dashboard = ({
     (asked === 'tools' && tools.length === 0) || (asked === 'folders' && orphans.length === 0)
       ? 'repos'
       : asked
-  const versions = toolVersions.data?.versions ?? {}
+  const versions = toolVersions?.versions ?? {}
   // Another account, another part of the fleet: the same screen, looked at afresh.
   const go = (to: string) => {
     setFilter('all')
     navigate(to, { replace: true })
     window.scrollTo({ top: 0 })
+  }
+
+  // The detail of a repository opens beside the list, and its address says which: a name the
+  // fleet does not hold opens nothing. The one before and the one after are those of the list.
+  const detailOf = (id: string | null) => fleetPath(root, workspace, { repo: id })
+  const open = (id: string | null) => navigate(detailOf(id), { replace: true })
+  const detailed = section === 'repos' ? (all.find((repo) => repo.id === opened) ?? null) : null
+  const at = detailed ? listed.findIndex((repo) => repo.id === detailed.id) : -1
+  const before = listed[at - 1]
+  const after = listed[at + 1]
+  const owned = account === null && accounts.length > 1
+  const onRepo = {
+    onClone: setCloning,
+    onUpdate: ({ id }: RepoStatus) => void run(id, () => updateRepo(root, id)),
+    onDefaultBranch: ({ id }: RepoStatus) => void run(id, () => switchToDefault(root, id)),
+    onAudit: ({ id }: RepoStatus) => void run(id, () => auditRepo(root, id)),
   }
 
   return (
@@ -260,7 +215,7 @@ export const Dashboard = ({
             </div>
           )}
 
-          <ZeusUpdate zeus={toolVersions.data?.zeus ?? null} />
+          <ZeusUpdate zeus={toolVersions?.zeus ?? null} />
 
           <main className="mt-5">
             {section === 'tools' && (
@@ -270,10 +225,7 @@ export const Dashboard = ({
                 names={names}
                 terminal={home.terminal}
                 versions={versions}
-                onInstalled={() => {
-                  void refresh()
-                  void queryClient.invalidateQueries({ queryKey: ['tool-versions', root] })
-                }}
+                onInstalled={refreshTools}
                 runs={entries}
                 onStarted={showRun}
                 onShow={showRun}
@@ -296,15 +248,17 @@ export const Dashboard = ({
                   total={repos.length}
                   archived={archivedHere.length}
                   leftOut={leftOut}
-                  reading={details.isFetching ? pending : null}
+                  reading={reading}
                 />
 
                 <div className="mt-4">
                   <RepoTable
                     repos={shown}
-                    accounts={account === null && accounts.length > 1 ? accounts : []}
+                    owned={owned}
                     atlasUrl={atlasUrl}
                     narrowed={narrowed}
+                    selected={detailed?.id ?? null}
+                    detailOf={detailOf}
                     busy={busy}
                     results={results}
                     bulk={{
@@ -313,25 +267,20 @@ export const Dashboard = ({
                       onUpdateAll: () => void updateAll(),
                       onCloneAll: single ? () => setConfirmingAll(true) : null,
                     }}
-                    onClone={setCloning}
-                    onUpdate={({ id }) => void run(id, () => updateRepo(root, id))}
-                    onDefaultBranch={({ id }) => void run(id, () => switchToDefault(root, id))}
-                    onAudit={({ id }) => void run(id, () => auditRepo(root, id))}
+                    onOpen={open}
+                    {...onRepo}
                   />
                 </div>
 
                 <div className="mt-8 flex flex-col gap-6 empty:hidden">
                   <NextSteps home={home} />
-                  <Archived
-                    archived={archivedHere}
-                    accounts={account === null && accounts.length > 1 ? accounts : []}
-                  />
+                  <Archived archived={archivedHere} accounts={owned ? accounts : []} />
                 </div>
               </>
             )}
           </main>
 
-          <Footer version={home.version} zeus={toolVersions.data?.zeus ?? null} />
+          <Footer version={home.version} zeus={toolVersions?.zeus ?? null} />
         </div>
 
         {consoleOpen && (
@@ -345,6 +294,21 @@ export const Dashboard = ({
           />
         )}
       </div>
+
+      {detailed && (
+        <RepoDetail
+          root={root}
+          repo={detailed}
+          home={home.label}
+          atlasUrl={atlasUrl}
+          busy={busy.has(detailed.id)}
+          result={results[detailed.id]}
+          onPrevious={before ? () => open(before.id) : null}
+          onNext={after ? () => open(after.id) : null}
+          onClose={() => open(null)}
+          {...onRepo}
+        />
+      )}
 
       {claudeOpen && <ClaudeDialog root={root} home={home} onClose={() => setClaudeOpen(false)} />}
 

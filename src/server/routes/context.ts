@@ -94,12 +94,12 @@ export const toolOf = (
  * request's.
  */
 export const onRepo =
-  (
+  <Answer = ActionResult>(
     run: (
       context: Context,
       repo: RepoStatus,
       from: { root: string; current: StatusPayload; body: Json },
-    ) => Promise<ActionResult>,
+    ) => Promise<Answer>,
   ): Handler =>
   async (context, request) => {
     const body = await bodyOf(context, request)

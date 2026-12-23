@@ -2,6 +2,7 @@ import type { HomeInfo } from '../../shared/types'
 import { enWelcome } from './en.welcome'
 import { enFleet } from './en.fleet'
 import { enActions } from './en.actions'
+import { enDetail } from './en.detail'
 
 /**
  * Every word the page shows, in English. The French file mirrors this object key for key — the
@@ -56,6 +57,7 @@ Change nothing for now: no clone, no update, no change in any repository. To wor
   ...enWelcome,
   ...enFleet,
   ...enActions,
+  ...enDetail,
 }
 
 export type Strings = typeof en
