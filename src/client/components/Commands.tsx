@@ -3,9 +3,11 @@ import { needsUpdate } from '../../shared/triage'
 import type { HomeInfo, RepoStatus, Workspace } from '../../shared/types'
 import { useT } from '../i18n'
 import { answers, matchRepos } from '../palette'
+import { setTheme, THEMES, useTheme } from '../theme'
 import { Palette, type Command, type CommandGroup } from './Palette'
 import { SyncCell } from './RepoCells'
 import { Shortcuts } from './Shortcuts'
+import { THEME_ICON } from './ThemeSwitch'
 import {
   ArrowDownIcon,
   ArrowUpRightIcon,
@@ -87,6 +89,7 @@ export const Commands = ({
   act: FleetActions
 }) => {
   const t = useT()
+  const theme = useTheme()
 
   useShortcuts((shortcut) => {
     switch (shortcut) {
@@ -243,6 +246,16 @@ export const Commands = ({
         run: act.drive,
       },
       { id: 'accounts', ...say(t.dashboard.accounts), run: act.accounts },
+      // The two themes the page is not in: the one it is in has nothing to do.
+      ...THEMES.filter((one) => one !== theme).map((one) => {
+        const Icon = THEME_ICON[one]
+        return {
+          id: `theme-${one}`,
+          icon: <Icon />,
+          ...say(t.palette.theme(t.theme.name[one])),
+          run: () => setTheme(one),
+        }
+      }),
       {
         id: 'shortcuts',
         ...say(t.palette.shortcuts),

@@ -33,6 +33,19 @@ const icon = (path: ReactNode, fill = false) =>
     )
   }
 
+export const MonitorIcon = icon(
+  <>
+    <rect x="1.8" y="2.6" width="12.4" height="8.4" rx="1.6" />
+    <path d="M5.6 13.6h4.8M8 11v2.6" />
+  </>,
+)
+export const MoonIcon = icon(<path d="M13.4 9.6A5.6 5.6 0 0 1 6.4 2.6a5.6 5.6 0 1 0 7 7z" />)
+export const SunIcon = icon(
+  <>
+    <circle cx="8" cy="8" r="2.7" />
+    <path d="M8 1.6v1.5M8 12.9v1.5M1.6 8h1.5M12.9 8h1.5M3.5 3.5l1 1M11.5 11.5l1 1M3.5 12.5l1-1M11.5 4.5l1-1" />
+  </>,
+)
 export const BoltIcon = icon(<path d="M9.2 1.5 3.6 9h3.5l-.8 5.5L12 6.9H8.4z" />, true)
 export const RefreshIcon = icon(
   <>

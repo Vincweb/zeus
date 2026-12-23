@@ -125,12 +125,22 @@
 }
 
 @layer base {
+  /*
+   * The page follows the system unless it was told otherwise: `data-theme` on <html> is that
+   * word (theme.ts), set before the first paint by index.html. `color-scheme` goes with it, so
+   * that fields, scrollbars and dialogs are lit the same way as the rest.
+   */
   :root {
     color-scheme: light dark;
   }
 
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  /* Dark because the system says so — unless the page was told to stay light. */
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme='light']) {
       --color-bg: #0c0f15;
       --color-panel: #141922;
       --color-raised: #19202b;
@@ -150,6 +160,32 @@
       --color-info: #8fb6f9;
       --color-info-soft: #17243e;
     }
+  }
+
+  /*
+   * Dark because the page was told so, whatever the system says: the same values as above, and a
+   * test holds the two lists together (theme.test.ts).
+   */
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-bg: #0c0f15;
+    --color-panel: #141922;
+    --color-raised: #19202b;
+    --color-line: #262e3b;
+    --color-line-soft: #1d2430;
+    --color-text: #e9ebf1;
+    --color-muted: #a5acbc;
+    --color-faint: #747d8f;
+    --color-accent: #f5c350;
+    --color-accent-soft: #33290f;
+    --color-ok: #62d199;
+    --color-ok-soft: #12301f;
+    --color-warn: #f1b463;
+    --color-warn-soft: #33250f;
+    --color-danger: #f38f86;
+    --color-danger-soft: #3a1917;
+    --color-info: #8fb6f9;
+    --color-info-soft: #17243e;
   }
 
   html {

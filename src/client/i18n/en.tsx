@@ -22,6 +22,16 @@ export const en = {
     label: 'Language',
   },
 
+  theme: {
+    label: 'Theme',
+    name: { system: 'System', dark: 'Dark', light: 'Light' },
+    title: {
+      system: 'As the system says',
+      dark: 'Dark, whatever the system says',
+      light: 'Light, whatever the system says',
+    },
+  },
+
   api: {
     failed: (status: number) => `the request failed (${status})`,
   },

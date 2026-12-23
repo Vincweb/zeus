@@ -21,6 +21,7 @@ export const enCommands = {
     closeTerminal: 'Put the terminal away',
     refresh: 'Refresh the fleet',
     updateAll: (count: number) => `Update all (${count})`,
+    theme: (name: string) => `Theme: ${name}`,
     shortcuts: 'Keyboard shortcuts',
   },
   shortcuts: {

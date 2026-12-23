@@ -3,6 +3,7 @@ import { Install } from './welcome/Install'
 import { Boundary, Features, Roadmap, Steps, Trust } from './welcome/Pitch'
 import { Homes } from './welcome/Homes'
 import { LanguageSwitch } from './LanguageSwitch'
+import { ThemeSwitch } from './ThemeSwitch'
 import { useT } from '../i18n'
 import { BoltIcon } from './ui'
 
@@ -50,7 +51,10 @@ export const Welcome = () => {
           <span className="text-muted">v{__APP_VERSION__}</span>
         </span>
         <p className="max-w-md text-[12px] leading-relaxed">{t.welcome.footer}</p>
-        <LanguageSwitch />
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <ThemeSwitch />
+          <LanguageSwitch />
+        </div>
       </footer>
     </div>
   )

@@ -20,6 +20,16 @@ export const fr: Strings = {
     label: 'Langue',
   },
 
+  theme: {
+    label: 'Thème',
+    name: { system: 'Système', dark: 'Sombre', light: 'Clair' },
+    title: {
+      system: 'Comme le système',
+      dark: 'Sombre, quoi que dise le système',
+      light: 'Clair, quoi que dise le système',
+    },
+  },
+
   api: {
     failed: (status: number) => `la requête a échoué (${status})`,
   },

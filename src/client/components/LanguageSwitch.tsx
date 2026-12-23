@@ -3,7 +3,7 @@ import { cx } from './ui'
 
 const LABEL: Record<Lang, string> = { en: 'EN', fr: 'FR' }
 
-/** The one setting the page has: its language, remembered in this browser. */
+/** The language of the page, remembered in this browser — one of its two settings (ThemeSwitch). */
 export const LanguageSwitch = ({ className }: { className?: string }) => {
   const t = useT()
   const lang = useLang()
