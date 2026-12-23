@@ -24,6 +24,7 @@ export const frCommands: Pick<Strings, keyof typeof enCommands> = {
     closeTerminal: 'Réduire le terminal',
     refresh: 'Actualiser la flotte',
     updateAll: (count: number) => `Tout mettre à jour (${count})`,
+    theme: (name: string) => `Thème : ${name}`,
     shortcuts: 'Raccourcis clavier',
   },
   shortcuts: {

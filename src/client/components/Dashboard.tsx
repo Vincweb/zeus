@@ -198,7 +198,7 @@ export const Dashboard = ({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="mx-auto w-full max-w-[1320px] flex-1 px-4 pt-4 pb-10 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-4 pt-4 pb-10 sm:px-6">
           <TopBar
             section={section}
             search={search}
@@ -225,7 +225,8 @@ export const Dashboard = ({
 
           <ZeusUpdate zeus={toolVersions?.zeus ?? null} />
 
-          <main className="mt-5">
+          {/* It takes the height the page has left: the footer stays at the bottom of the window. */}
+          <main className="mt-5 flex-1">
             {section === 'tools' && (
               <Tools
                 root={root}

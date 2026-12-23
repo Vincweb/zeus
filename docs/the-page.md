@@ -140,3 +140,13 @@ A few single keys work on the page itself:
 
 They count outside a field and while no window is open, never with a modifier and never held
 down: what is typed in the search stays text.
+
+## Language and theme
+
+The end of the page holds its two settings, and so does the end of the welcome page. Both are
+remembered in the browser, and nowhere else.
+
+- **Language**: English or French. Without a choice, the page speaks the browser's language.
+- **Theme**: as the system says, dark, or light. Without a choice the page follows the system,
+  and changes with it; a chosen theme holds whatever the system says. The palette has it too:
+  `⌘K`, then “theme”.

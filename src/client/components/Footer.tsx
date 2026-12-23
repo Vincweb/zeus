@@ -3,6 +3,7 @@ import type { ZeusVersion } from '../../shared/types'
 import { Badge, BoltIcon } from './ui'
 import { releaseNotes } from './ZeusUpdate'
 import { LanguageSwitch } from './LanguageSwitch'
+import { ThemeSwitch } from './ThemeSwitch'
 import { useT } from '../i18n'
 
 const REPOSITORY = 'https://github.com/Vincweb/zeus'
@@ -41,6 +42,7 @@ export const Footer = ({ version, zeus }: { version: string; zeus: ZeusVersion |
         <FooterLink href={`${REPOSITORY}#readme`}>Documentation</FooterLink>
         <FooterLink href="https://www.npmjs.com/package/@vincweb/zeus">npm</FooterLink>
         <FooterLink href={`${REPOSITORY}/issues`}>{t.footer.report}</FooterLink>
+        <ThemeSwitch />
         <LanguageSwitch />
       </nav>
     </footer>

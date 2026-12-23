@@ -88,6 +88,9 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
   router.ts             l'écran courant, lu dans l'URL
   recent.ts             les dossiers déjà ouverts (localStorage — un confort, rien de plus)
   palette.ts            ce que la palette propose pour ce qui est tapé, ce qu'une touche demande
+  theme.ts              le thème de la page : celui du système, sombre ou clair (localStorage) ;
+                        un thème choisi est un attribut sur <html>, posé avant le premier
+                        affichage par index.html
   components/Welcome    l'accueil : ce qu'est Zeus, choisir un dossier, installer Zeus ailleurs ;
                         son bouton ouvre le dossier connu (welcome/Hero, homeEntries, useHomes)
   components/Setup      choisir le dossier parent, sur une machine qui n'a jamais vu Zeus
@@ -109,7 +112,7 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
                         git, le terminal ; une colonne sur une fenêtre large, un bandeau sinon
   components/TerminalDock   le terminal de Zeus : le journal du serveur (Console), tenu en bas de la
                         page, sous la liste qui reste visible
-  components/Footer     la fin de page : version, liens, la langue
+  components/Footer     la fin de page : version, liens, le thème (ThemeSwitch), la langue
   i18n/                 la langue de la page : dictionnaires en/fr, découpés par écran (`en.fleet`…),
                         messages du serveur remis en français
   components/ZeusUpdate une version plus récente de Zeus : laquelle, la commande qui la prend

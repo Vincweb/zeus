@@ -9,6 +9,14 @@
       content="The followed repositories, their state, and what it takes to clone or update them."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- A forced theme is set before the first paint, so the page never flashes the other one.
+         The key and the values are those of theme.ts; a test reads this file for them. -->
+    <script>
+      try {
+        const theme = localStorage.getItem('zeus.theme')
+        if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
