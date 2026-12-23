@@ -27,13 +27,21 @@ export const SyncCell = ({ repo }: { repo: RepoStatus }) => {
   const counts = [
     local?.behind ? t.repoTable.behindBy(local.behind) : null,
     local?.ahead ? t.repoTable.aheadBy(local.ahead) : null,
-  ].filter(Boolean)
+  ].filter((count) => count !== null)
+  // A clone that diverged has two counts: the second has its own pill, so that a narrow table
+  // can put it on a line of its own instead of growing wider than its place.
+  const [first, ...others] = counts
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <Badge tone={SYNC_TONE[repo.sync]} title={sync.title}>
         {sync.label}
-        {counts.length > 0 && <span className="font-normal opacity-80">· {counts.join(', ')}</span>}
+        {first && <span className="font-normal opacity-80">· {first}</span>}
       </Badge>
+      {others.map((count) => (
+        <Badge key={count} tone={SYNC_TONE[repo.sync]} title={sync.title}>
+          <span className="font-normal opacity-80">{count}</span>
+        </Badge>
+      ))}
       {local !== null && local.dirtyFiles > 0 && (
         <Badge tone="accent" title={t.repoTable.dirtyTitle}>
           {plural(local.dirtyFiles, t.repoTable.change, t.repoTable.changesMany)}

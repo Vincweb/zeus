@@ -264,7 +264,14 @@ export const Commands = ({
       typed ? [...listed, ...repos.filter((one) => !listed.includes(one))] : listed,
       query,
     )
-    const subject = typed ? (found[0] ?? null) : current
+    // The first repository found is the one to act on; where none answers, what was typed may
+    // be an action on the repository the page is on.
+    const subject = found[0] && typed ? found[0] : current
+    const offered = subject ? actionsOn(subject) : []
+    const fitting =
+      typed && found.length === 0
+        ? offered.filter(({ label }) => typeof label === 'string' && answers(label, query))
+        : offered
     return [
       {
         title: t.palette.repos,
@@ -286,9 +293,7 @@ export const Commands = ({
       },
       {
         title: subject ? t.palette.actionsOn(subject.id) : '',
-        commands: subject
-          ? actionsOn(subject).map((command) => ({ ...command, id: `on-${command.id}` }))
-          : [],
+        commands: fitting.map((command) => ({ ...command, id: `on-${command.id}` })),
       },
       { title: t.palette.fleet, commands: onFleet().filter(({ text }) => answers(text, query)) },
     ]
