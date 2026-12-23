@@ -10,7 +10,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { setTimeout as sleep } from 'timers/promises'
-import { asArray, asNumber, asRecord, asString, at, parseJson } from '../src/server/json'
+import { asArray, asRecord, asString, at, parseJson } from '../src/server/json'
 import { CONFIG, FLEET, ORG, STRAYS, USER, type DemoRepo } from './demo-fleet'
 
 const repo = path.resolve(import.meta.dirname, '..')
@@ -307,10 +307,6 @@ type Shot = {
   height: number
   /** An element that shows the page has what the picture is of. */
   ready?: string
-  /** An element to bring to the top of the picture. */
-  top?: string
-  /** An element inside a folded section to unfold first: the picture is of what it holds. */
-  unfold?: string
 }
 
 const main = async () => {
@@ -401,7 +397,7 @@ const main = async () => {
       await sleep(700)
     }
 
-    const shoot = async ({ name, url, width, height, ready, top, unfold }: Shot) => {
+    const shoot = async ({ name, url, width, height, ready }: Shot) => {
       await page.send('Emulation.setDeviceMetricsOverride', {
         width,
         height,
@@ -409,29 +405,13 @@ const main = async () => {
         mobile: false,
       })
       await open(url, ready)
-      if (unfold) {
-        const unfolded = await evaluate(
-          `(() => { const fold = document.querySelector(${JSON.stringify(unfold)})?.closest('details'); if (!fold) return false; fold.open = true; return true })()`,
-        )
-        if (unfolded !== true) throw new Error(`${name}: nothing to unfold at ${unfold}`)
-        await sleep(300)
-      }
-      // A picture that starts further down is cut out of the whole page rather than scrolled to:
-      // where the page sits after a scroll depends on what is still settling in it.
-      const offset = top
-        ? asNumber(
-            await evaluate(
-              `Math.max(0, Math.round((document.querySelector(${JSON.stringify(top)})?.getBoundingClientRect().top ?? 0) + window.scrollY - 16))`,
-            ),
-          )
-        : 0
       const text = asString(await evaluate('document.body.innerText')) ?? ''
       const leak = mustNotShow.find((needle) => text.includes(needle))
       if (leak) throw new Error(`${name}: the page shows « ${leak} », which is not from the demo`)
       const picture = await page.send('Page.captureScreenshot', {
         format: 'png',
         captureBeyondViewport: true,
-        clip: { x: 0, y: offset ?? 0, width, height, scale: 1 },
+        clip: { x: 0, y: 0, width, height, scale: 1 },
       })
       const data = asString(at(picture, 'data'))
       if (!data) throw new Error(`${name}: Chrome gave no picture`)
@@ -448,17 +428,14 @@ const main = async () => {
         width: 1440,
         height: 900,
         ready: 'table',
-        top: 'input[type="search"]',
       },
-      // Shorter than the others: the tools unfolded, and the top of the table under them.
+      // Shorter than the others: the tools are a part of the fleet of their own.
       {
         name: 'tools',
-        url: fleet,
+        url: `${fleet}&show=tools`,
         width: 1440,
         height: 720,
         ready: '#tools-title',
-        top: '#tools-title',
-        unfold: '#tools-title',
       },
       { name: 'welcome', url: `${origin}/`, width: 1440, height: 900 },
       {

@@ -42,7 +42,7 @@ export const enActions = {
     intro: (terminal: boolean): ReactNode => (
       <>
         Zeus’s own, plus the ones {mono('.zeus/config.json')} adds. “Run” starts it inside Zeus, and
-        its terminal (top of the page) shows what it writes
+        Zeus’s terminal opens to show what it writes
         {terminal ? '; the terminal icon opens it in Terminal instead' : ''}. Installing and
         updating first show what will run.
       </>

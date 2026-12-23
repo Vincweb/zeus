@@ -52,7 +52,7 @@ pnpm release patch     # une version : bump, commit, tag, push — voir `docs/re
 src/cli.ts              commandes : (page) · init · status · clone · update · mcp
 src/shared/types.ts     le contrat entre serveur et page : ce que répond chaque route
 src/shared/repoTypes.ts, toolTypes.ts   ce qu'est un repo, ce qu'est un outil (repris par types.ts)
-src/shared/routes.ts    les URL de la page : `/`, `/fleet?root=…&workspace=…`, `/setup`
+src/shared/routes.ts    les URL de la page : `/`, `/fleet?root=…&workspace=…&show=…`, `/setup`
 src/shared/triage.ts    ce qu'il y a à faire d'un repo : en retard, modifié, à pousser, CI en échec
                         (lus pareil par la page et `zeus mcp`), et les trois piles de la page ;
                         details.ts : le détail arrivé après la liste
@@ -91,13 +91,16 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
                         son bouton ouvre le dossier connu (welcome/Hero, homeEntries, useHomes)
   components/Setup      choisir le dossier parent, sur une machine qui n'a jamais vu Zeus
   components/Opening    l'écran pendant la lecture d'une flotte
-  components/Dashboard  une flotte : onglets par compte, repos, actions, outils ; ses morceaux à côté
-                        (DashboardHeader, AccountTabs, Summary, RepoToolbar) et son état dans des
+  components/Dashboard  une flotte : repos, actions, outils, autres dossiers git ; ses morceaux à
+                        côté (Sidebar, TopBar, Summary, RepoCount) et son état dans des
                         hooks (useConsole, useRepoActions, useFollowed)
   components/Summary    la phrase qui dit combien de clones sont à traiter, et les six filtres
   components/RepoTable  le tableau des repos, en trois piles (à traiter, à jour, pas encore clonés) ;
                         une ligne (RepoRow), ses cellules (RepoCells)
-  components/TerminalSheet  le terminal de Zeus : le journal du serveur (Console), qui monte du bas
+  components/Sidebar    le tour de la flotte : un compte par ligne, les outils, les autres dossiers
+                        git, le terminal ; une colonne sur une fenêtre large, un bandeau sinon
+  components/TerminalDock   le terminal de Zeus : le journal du serveur (Console), tenu en bas de la
+                        page, sous la liste qui reste visible
   components/Footer     la fin de page : version, liens, la langue
   i18n/                 la langue de la page : dictionnaires en/fr, découpés par écran (`en.fleet`…),
                         messages du serveur remis en français

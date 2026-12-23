@@ -30,7 +30,6 @@ export const enFleet = {
     claudeTitle:
       'What a Claude Code session opened here knows of the fleet, and the prompt that starts it',
     claude: 'Drive with Claude',
-    all: 'All',
     accounts: 'Followed accounts…',
     repos: 'Followed repos…',
     search: 'Search for a repository',
@@ -48,6 +47,16 @@ export const enFleet = {
     updateAllTitle: (clones: string) =>
       `git fetch on the ${clones} in the table that are behind, then a fast-forward wherever nothing stands in the way. Never a merge.`,
     updateAll: 'Update all',
+  },
+
+  sidebar: {
+    fleet: 'Fleet',
+    allRepos: 'All repos',
+    alsoHere: 'Also in this folder',
+    tools: 'Tools',
+    toInstall: (count: number) => `${count} to install`,
+    running: (count: number) => `${count} running`,
+    idle: 'nothing running',
   },
 
   summary: {
@@ -168,7 +177,7 @@ export const enFleet = {
       uncloned: { title: 'Not cloned yet', hint: 'on GitHub, not on this machine' },
     },
     cloneAll: 'Clone all…',
-    cloneAllPick: 'pick an account in the tabs to clone them all',
+    cloneAllPick: 'pick an account to clone them all',
     colRepo: 'Repo',
     colClone: 'Clone',
     colState: 'State',

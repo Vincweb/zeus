@@ -20,7 +20,7 @@ tools your projects share — and hand the whole picture to Claude Code as an MC
 <br>
 
 <div align="center">
-<img src="docs/media/fleet.png" alt="The fleet of a parent folder: one tab per GitHub account, a headline — 7 repos to handle, of 19 followed and 9 cloned on this machine —, six filters with their counts, and the table of repositories, what is to handle first: three clones behind with their update button, two with uncommitted changes, two to push" width="960">
+<img src="docs/media/fleet.png" alt="The fleet of a parent folder: a sidebar with one entry per GitHub account, the tools, the other git folders and Zeus's terminal; a headline — 7 repos to handle, of 19 followed and 9 cloned on this machine —, six filters with their counts, and the table of repositories, what is to handle first: three clones behind with their update button, two with uncommitted changes, two to push" width="960">
 </div>
 
 <div align="center"><sup>Every picture here is taken against an invented fleet.</sup></div>
@@ -46,7 +46,7 @@ folder. There is nothing to list and nothing to sort, so there is nothing to kee
 
 - **The real state of every repository, touching nothing.** Behind GitHub, uncommitted changes,
   commits to push, CI, open pull requests, repositories never cloned, git folders nobody follows —
-  one tab per GitHub account, and what there is to handle at the top of the table.
+  one entry per GitHub account, and what there is to handle at the top of the table.
 - **Clone and update, straight ahead.** One repository or the whole fleet: a fetch, then a
   fast-forward wherever nothing stands in the way. Never a merge, a rebase or a stash.
 - **Cross-project tools.** code-atlas, Claude Code plugins and your own: where each one is in

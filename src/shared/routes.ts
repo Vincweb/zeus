@@ -8,8 +8,20 @@
 /** The welcome page: the roots found on this machine, and a field to name another. */
 export const WELCOME_PATH = '/'
 
-/** One root: its repositories, tools and stray folders. `?root=`, and `&workspace=` for one account. */
+/**
+ * One root: its repositories, tools and stray folders. `?root=`, `&workspace=` for one account, and
+ * `&show=` for what the folder holds besides its repositories.
+ */
 export const FLEET_PATH = '/fleet'
+
+/** What the screen of a fleet shows: its repositories, its tools, or its other git folders. */
+export const FLEET_SECTIONS = ['repos', 'tools', 'folders'] as const
+
+export type FleetSection = (typeof FLEET_SECTIONS)[number]
+
+/** The section a URL names — the repositories for none, or for one that does not exist. */
+export const sectionOf = (named: string | null): FleetSection =>
+  FLEET_SECTIONS.find((section) => section === named) ?? 'repos'
 
 /** Setting a root up: checking the machine, choosing the parent folder, the accounts to follow. */
 export const SETUP_PATH = '/setup'
@@ -20,8 +32,17 @@ export const SETUP_PATH = '/setup'
  */
 const folder = (dir: string) => encodeURIComponent(dir).replace(/%2F/g, '/')
 
-export const fleetPath = (root: string, workspace: string | null = null) =>
-  `${FLEET_PATH}?root=${folder(root)}${workspace ? `&workspace=${encodeURIComponent(workspace)}` : ''}`
+/** The repositories are what a fleet opens on: only another section is named in the URL. */
+export const fleetPath = (
+  root: string,
+  workspace: string | null = null,
+  { section = 'repos' }: { section?: FleetSection } = {},
+) =>
+  [
+    `${FLEET_PATH}?root=${folder(root)}`,
+    workspace ? `&workspace=${encodeURIComponent(workspace)}` : '',
+    section === 'repos' ? '' : `&show=${section}`,
+  ].join('')
 
 export const setupPath = (dir = '') =>
   dir === '' ? SETUP_PATH : `${SETUP_PATH}?dir=${folder(dir)}`

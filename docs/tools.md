@@ -1,7 +1,7 @@
 # Cross-project tools
 
 <div align="center">
-<img src="media/tools.png" alt="The tools of a fleet, each with where it stands on the machine and what a click does with it" width="960">
+<img src="media/tools.png" alt="The tools of a fleet, opened from the sidebar: each with where it stands on the machine and what a click does with it" width="960">
 </div>
 
 Zeus lists the tools that serve several projects, says where each is in place, and installs it in

@@ -246,9 +246,14 @@ export const ArrowRightIcon = icon(
  */
 export const Link = ({
   to,
+  onGo,
   children,
   ...rest
-}: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { to: string }) => (
+}: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
+  to: string
+  /** What a plain click does instead of opening the screen as a new place to come back to. */
+  onGo?: (to: string) => void
+}) => (
   <a
     {...rest}
     href={to}
@@ -256,7 +261,8 @@ export const Link = ({
       if (event.defaultPrevented || event.button !== 0) return
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       event.preventDefault()
-      navigate(to)
+      if (onGo) onGo(to)
+      else navigate(to)
     }}
   >
     {children}
@@ -298,6 +304,18 @@ export const Command = ({ label, command }: { label?: string; command: string })
 }
 
 export const CrossIcon = icon(<path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />)
+export const LayersIcon = icon(
+  <>
+    <path d="m8 2 6 3.2-6 3.2-6-3.2z" />
+    <path d="m2 8.2 6 3.2 6-3.2M2 11.2l6 3.2 6-3.2" />
+  </>,
+)
+export const BoxIcon = icon(
+  <>
+    <path d="m8 1.8 5.5 3v6.4L8 14.2l-5.5-3V4.8z" />
+    <path d="m2.7 4.9 5.3 3 5.3-3M8 7.9v6.2" />
+  </>,
+)
 export const SparkIcon = icon(
   <path d="M8 1.8 9.4 6l4.3 1.4-4.3 1.4L8 13l-1.4-4.2L2.3 7.4 6.6 6z" />,
 )

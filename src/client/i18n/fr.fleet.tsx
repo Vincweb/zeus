@@ -31,7 +31,6 @@ export const frFleet: Pick<Strings, keyof typeof enFleet> = {
     claudeTitle:
       'Ce qu’une session Claude Code ouverte ici sait de la flotte, et le prompt qui la lance',
     claude: 'Piloter avec Claude',
-    all: 'Tous',
     accounts: 'Comptes suivis…',
     repos: 'Repos suivis…',
     search: 'Chercher un repo',
@@ -49,6 +48,16 @@ export const frFleet: Pick<Strings, keyof typeof enFleet> = {
     updateAllTitle: (clones: string) =>
       `git fetch sur les ${clones} en retard du tableau, puis avance rapide là où rien ne s’y oppose. Jamais de merge.`,
     updateAll: 'Tout mettre à jour',
+  },
+
+  sidebar: {
+    fleet: 'Flotte',
+    allRepos: 'Tous les repos',
+    alsoHere: 'Aussi dans ce dossier',
+    tools: 'Outils',
+    toInstall: (count: number) => `${count} à installer`,
+    running: (count: number) => `${count} en cours`,
+    idle: 'rien en cours',
   },
 
   summary: {
@@ -170,7 +179,7 @@ export const frFleet: Pick<Strings, keyof typeof enFleet> = {
       uncloned: { title: 'Pas encore clonés', hint: 'sur GitHub, pas sur cette machine' },
     },
     cloneAll: 'Tout cloner…',
-    cloneAllPick: 'choisis un compte dans les onglets pour tout cloner',
+    cloneAllPick: 'choisis un compte pour tout cloner',
     colRepo: 'Repo',
     colClone: 'Clone',
     colState: 'État',

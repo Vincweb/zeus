@@ -11,7 +11,6 @@ import {
   CheckIcon,
   CopyIcon,
   DownloadIcon,
-  Fold,
   PlayIcon,
   Spinner,
   TerminalIcon,
@@ -255,6 +254,16 @@ const ToolCard = ({
   )
 }
 
+/**
+ * What the sidebar says of the tools before they are looked at: how many of the machine or of
+ * Claude Code are missing, and how many have a later release.
+ */
+export const toolsStanding = (tools: ToolStatus[], versions: Record<string, ToolVersion>) => ({
+  count: tools.length,
+  missing: tools.filter((tool) => tool.scope !== 'repo' && tool.installed === false).length,
+  late: tools.filter((tool) => versions[tool.id]?.outdated === true).length,
+})
+
 /** The cross-project tools of a root, where each one stands on this machine, and how to get it. */
 export const Tools = ({
   root,
@@ -285,49 +294,45 @@ export const Tools = ({
 }) => {
   const t = useT()
   const [installing, setInstalling] = useState<{ tool: ToolStatus; update: boolean } | null>(null)
-  // What the folded title says: a tool of the machine or of Claude Code that is missing, or late.
-  const missing = tools.filter((tool) => tool.scope !== 'repo' && tool.installed === false).length
-  const late = tools.filter((tool) => versions[tool.id]?.outdated === true).length
+  const { missing, late } = toolsStanding(tools, versions)
   return (
-    <section>
-      <Fold
-        id="tools-title"
-        title={t.tools.title}
-        count={tools.length}
-        note={
-          <>
-            {missing > 0 && <Badge tone="warn">{t.tools.missing(missing)}</Badge>}
-            {late > 0 && (
-              <Badge tone="info">{plural(late, t.tools.updateOne, t.tools.updatesMany)}</Badge>
-            )}
-          </>
-        }
-      >
-        <p className="text-[12.5px] text-muted">{t.tools.intro(terminal)}</p>
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {tools.map((tool) => (
-            <ToolCard
-              key={tool.id}
-              root={root}
-              tool={tool}
-              version={versions[tool.id]}
-              terminal={terminal}
-              names={names}
-              run={
-                runs.find(
-                  (entry) =>
-                    entry.kind === 'tool' && entry.toolId === tool.id && entry.state === 'running',
-                ) ?? null
-              }
-              onInstall={() => setInstalling({ tool, update: false })}
-              onUpdate={() => setInstalling({ tool, update: true })}
-              onStarted={onStarted}
-              onShow={onShow}
-              onStop={onStop}
-            />
-          ))}
-        </div>
-      </Fold>
+    <section aria-labelledby="tools-title">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <h2 id="tools-title" className="text-[20px] leading-7 font-semibold tracking-tight">
+          {t.tools.title}
+        </h2>
+        <span className="text-[12.5px] text-muted tabular-nums">{tools.length}</span>
+        {missing > 0 && <Badge tone="warn">{t.tools.missing(missing)}</Badge>}
+        {late > 0 && (
+          <Badge tone="info">{plural(late, t.tools.updateOne, t.tools.updatesMany)}</Badge>
+        )}
+      </div>
+      <p className="mt-1.5 max-w-[100ch] text-[12.5px] leading-relaxed text-muted">
+        {t.tools.intro(terminal)}
+      </p>
+      <div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {tools.map((tool) => (
+          <ToolCard
+            key={tool.id}
+            root={root}
+            tool={tool}
+            version={versions[tool.id]}
+            terminal={terminal}
+            names={names}
+            run={
+              runs.find(
+                (entry) =>
+                  entry.kind === 'tool' && entry.toolId === tool.id && entry.state === 'running',
+              ) ?? null
+            }
+            onInstall={() => setInstalling({ tool, update: false })}
+            onUpdate={() => setInstalling({ tool, update: true })}
+            onStarted={onStarted}
+            onShow={onShow}
+            onStop={onStop}
+          />
+        ))}
+      </div>
       {installing && (
         <InstallDialog
           key={`${installing.tool.id}:${String(installing.update)}`}
