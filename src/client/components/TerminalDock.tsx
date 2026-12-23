@@ -30,7 +30,10 @@ export const TerminalDock = ({
     <section
       aria-labelledby="terminal-title"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose()
+        if (event.key !== 'Escape') return
+        // Its own Escape: the page is not asked to close anything else with it.
+        event.preventDefault()
+        onClose()
       }}
       className="sticky bottom-0 z-10 flex h-[min(44vh,420px)] animate-sheet flex-col border-t border-line bg-panel shadow-dock"
     >

@@ -82,7 +82,7 @@ without moving a row from one pile to another.
 
 A click on a row opens the repository beside the list, which stays in view and in reach; on a
 narrow window it comes over the page. Its address says which one is open (`&repo=owner/name`), so
-it can be kept or sent.
+it can be kept or sent. `Esc` closes it.
 
 At the top, the first thing there is to handle — behind, diverged, uncommitted files, commits to
 push, a failing CI, or not cloned — in a sentence, with the button that settles it where there is
@@ -113,3 +113,30 @@ that tool serves, and stops it.
 It also keeps what the server itself did: its own lines, and each clone, update or installation
 with the commands it ran and what they answered. It lives in the server's memory; what is over can
 be closed.
+
+## The keyboard
+
+<div align="center">
+<img src="media/palette.png" alt="The command palette over the fleet, with “store” typed: the storefront repository, behind by three commits, and the actions on it — update, audit, open in Claude, see on GitHub, copy the path of the clone" width="960">
+</div>
+
+`⌘K` — `Ctrl+K` off a Mac — or the “Commands” button opens a palette over the page: one field for
+a repository to open, an action on it, or something to do with the fleet. With nothing typed, it
+offers what there is to handle first, and the actions on the repository the page is on. It does
+nothing the page has no button for, and an action shows only where it has something to do.
+
+A few single keys work on the page itself:
+
+| Key     | What it does                                                                                       |
+| ------- | -------------------------------------------------------------------------------------------------- |
+| `/`     | puts the cursor in the search that narrows the table                                               |
+| `J` `K` | next repository, previous repository: a mark moves from row to row — the detail follows, when open |
+| `↵`     | opens the detail of the marked repository                                                          |
+| `U`     | updates it, when it is behind                                                                      |
+| `T`     | opens Zeus's terminal, or puts it away                                                             |
+| `R`     | refreshes the fleet                                                                                |
+| `Esc`   | closes the detail                                                                                  |
+| `?`     | shows this list                                                                                    |
+
+They count outside a field and while no window is open, never with a modifier and never held
+down: what is typed in the search stays text.

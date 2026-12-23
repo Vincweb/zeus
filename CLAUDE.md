@@ -87,13 +87,14 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
   public/               ce qui est servi tel quel : le favicon
   router.ts             l'écran courant, lu dans l'URL
   recent.ts             les dossiers déjà ouverts (localStorage — un confort, rien de plus)
+  palette.ts            ce que la palette propose pour ce qui est tapé, ce qu'une touche demande
   components/Welcome    l'accueil : ce qu'est Zeus, choisir un dossier, installer Zeus ailleurs ;
                         son bouton ouvre le dossier connu (welcome/Hero, homeEntries, useHomes)
   components/Setup      choisir le dossier parent, sur une machine qui n'a jamais vu Zeus
   components/Opening    l'écran pendant la lecture d'une flotte
   components/Dashboard  une flotte : repos, actions, outils, autres dossiers git ; ses morceaux à
                         côté (Sidebar, TopBar, Summary, RepoCount) et son état dans des
-                        hooks (useFleet, useConsole, useRepoActions, useFollowed)
+                        hooks (useFleet, useConsole, useRepoActions, useRepoCursor, useFollowed)
   components/Summary    la phrase qui dit combien de clones sont à traiter, et les six filtres
   components/RepoTable  le tableau des repos, en trois piles (à traiter, à jour, pas encore clonés) ;
                         une ligne (RepoRow), ses cellules (RepoCells) ; étroit, il ne garde que le
@@ -101,6 +102,9 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
   components/RepoDetail un repo en entier, ouvert à côté de la liste : la première chose à traiter
                         et son bouton, puis son clone, GitHub, code-atlas, Claude (RepoFacts) —
                         lu dans le statut déjà là, sans rien redemander
+  components/Commands   le clavier d'une flotte : la palette (⌘K, Palette), les touches de la page
+                        (useShortcuts), la fenêtre qui les liste (Shortcuts) — une seconde voie
+                        vers ce que la page fait déjà, jamais une action de plus
   components/Sidebar    le tour de la flotte : un compte par ligne, les outils, les autres dossiers
                         git, le terminal ; une colonne sur une fenêtre large, un bandeau sinon
   components/TerminalDock   le terminal de Zeus : le journal du serveur (Console), tenu en bas de la

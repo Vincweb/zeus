@@ -3,7 +3,7 @@
 | Page                                       | What it covers                                                           |
 | ------------------------------------------ | ------------------------------------------------------------------------ |
 | [Getting started](getting-started.md)      | prerequisites, first run, a new machine, keeping Zeus at hand, upgrading |
-| [The page](the-page.md)                    | the welcome page, choosing a folder, the fleet, Zeus's terminal          |
+| [The page](the-page.md)                    | the welcome page, the fleet, the detail of a repository, the keyboard    |
 | [Command line](cli.md)                     | every command and option                                                 |
 | [The model and `.zeus/`](configuration.md) | one parent folder, where each thing is read, the optional config         |
 | [Cross-project tools](tools.md)            | install recipes, detection, running a tool, code-atlas scores, versions  |

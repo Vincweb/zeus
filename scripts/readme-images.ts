@@ -307,6 +307,9 @@ type Shot = {
   height: number
   /** An element that shows the page has what the picture is of. */
   ready?: string
+  /** A button to press once the page is there, and what to type in what it opens. */
+  press?: string
+  type?: string
 }
 
 const main = async () => {
@@ -397,7 +400,7 @@ const main = async () => {
       await sleep(700)
     }
 
-    const shoot = async ({ name, url, width, height, ready }: Shot) => {
+    const shoot = async ({ name, url, width, height, ready, press, type }: Shot) => {
       await page.send('Emulation.setDeviceMetricsOverride', {
         width,
         height,
@@ -405,6 +408,14 @@ const main = async () => {
         mobile: false,
       })
       await open(url, ready)
+      if (press) {
+        await evaluate(`document.querySelector(${JSON.stringify(press)}).click()`)
+        await sleep(300)
+      }
+      if (type) {
+        await page.send('Input.insertText', { text: type })
+        await sleep(300)
+      }
       const text = asString(await evaluate('document.body.innerText')) ?? ''
       const leak = mustNotShow.find((needle) => text.includes(needle))
       if (leak) throw new Error(`${name}: the page shows « ${leak} », which is not from the demo`)
@@ -436,6 +447,16 @@ const main = async () => {
         width: 1440,
         height: 900,
         ready: '#detail-title',
+      },
+      // The command palette, on a few letters: the repository they find, what can be done to it.
+      {
+        name: 'palette',
+        url: fleet,
+        width: 1440,
+        height: 900,
+        ready: 'table',
+        press: '#open-commands',
+        type: 'store',
       },
       // Shorter than the others: the tools are a part of the fleet of their own.
       {

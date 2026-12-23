@@ -135,6 +135,13 @@ export const Spinner = ({ className }: { className?: string }) => (
   </svg>
 )
 
+/** A key of the keyboard, as it is named on it. */
+export const Kbd = ({ children }: { children: ReactNode }) => (
+  <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-line bg-raised px-1 font-mono text-[10.5px] leading-none font-medium text-muted">
+    {children}
+  </kbd>
+)
+
 export type Tone = 'neutral' | 'ok' | 'warn' | 'danger' | 'info' | 'accent'
 
 const TONES: Record<Tone, string> = {
