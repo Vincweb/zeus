@@ -57,7 +57,7 @@ export const GitHubCell = ({ repo }: { repo: RepoStatus }) => {
   const dot = CI_DOT[remote.ci]
   const ci = remote.ci === 'none' || dot === null ? null : { dot, label: t.repoTable.ci[remote.ci] }
   return (
-    <div className="flex flex-col gap-0.5 text-[12px] text-muted">
+    <div className="flex flex-col gap-0.5 text-[12px] whitespace-nowrap text-muted">
       {ci && (
         <span className="inline-flex items-center gap-1.5">
           <span className={cx('size-2 rounded-full', ci.dot)} />

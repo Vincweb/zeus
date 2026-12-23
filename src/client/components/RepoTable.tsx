@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { triage, type TriageGroup } from '../../shared/triage'
-import type { ActionResult, RepoStatus, Workspace } from '../../shared/types'
+import type { ActionResult, RepoStatus } from '../../shared/types'
 import { plural } from '../format'
 import { useT } from '../i18n'
-import { RepoRow } from './RepoRow'
+import { ROOMY, RepoRow, WIDE } from './RepoRow'
 import { ArrowDownIcon, Button, ChevronIcon, DownloadIcon, cx } from './ui'
 
 /** What acts on a whole pile of the table, from the line that names it. */
@@ -20,31 +20,41 @@ export type BulkActions = {
 /**
  * The repositories in view, in three piles: what is to handle on this machine, what is up to
  * date, what is not cloned yet. The last one stays folded while there are clones to look at — on a
- * large organization, most of the fleet is in it.
+ * large organization, most of the fleet is in it. Where the table is narrow — a small window, or
+ * the detail of a repository open beside it — it keeps what there is to handle and leaves the rest
+ * to that detail.
  */
 export const RepoTable = ({
   repos,
-  accounts,
+  owned,
   atlasUrl,
   narrowed,
+  selected,
+  detailOf,
   busy,
   results,
   bulk,
+  onOpen,
   onClone,
   onUpdate,
   onDefaultBranch,
   onAudit,
 }: {
   repos: RepoStatus[]
-  /** The accounts to name on each row; empty when the table shows a single one. */
-  accounts: Workspace[]
+  /** Several accounts share the table: each repository is named with the account that owns it. */
+  owned: boolean
   /** The address of the code-atlas started from the page, while it runs: each clone links to it. */
   atlasUrl: string | null
   /** A filter or a search is on: what it found is shown, whatever pile it is in. */
   narrowed: boolean
+  /** The repository whose detail is open beside the list. */
+  selected: string | null
+  /** The address of the fleet with the detail of a repository open. */
+  detailOf: (id: string) => string
   busy: ReadonlySet<string>
   results: Readonly<Record<string, ActionResult>>
   bulk: BulkActions
+  onOpen: (id: string) => void
   onClone: (repo: RepoStatus) => void
   onUpdate: (repo: RepoStatus) => void
   onDefaultBranch: (repo: RepoStatus) => void
@@ -56,6 +66,23 @@ export const RepoTable = ({
     narrowed: boolean
     open: Partial<Record<TriageGroup, boolean>>
   }>({ narrowed, open: {} })
+  const [revealed, setRevealed] = useState<string | null>(null)
+
+  const piles = triage(repos)
+  const chosen = toggles.narrowed === narrowed ? toggles.open : {}
+  const isOpen = (group: TriageGroup) =>
+    chosen[group] ?? (narrowed || group !== 'uncloned' || piles.length === 1)
+  const toggle = (group: TriageGroup) =>
+    setToggles({ narrowed, open: { ...chosen, [group]: !isOpen(group) } })
+
+  // A repository whose detail opens is shown in the list too: its pile unfolds, once.
+  if (selected !== revealed) {
+    setRevealed(selected)
+    const pile = piles.find((one) => one.repos.some((repo) => repo.id === selected))
+    if (pile && !isOpen(pile.group)) {
+      setToggles({ narrowed, open: { ...chosen, [pile.group]: true } })
+    }
+  }
 
   if (repos.length === 0) {
     return (
@@ -64,13 +91,6 @@ export const RepoTable = ({
       </div>
     )
   }
-
-  const piles = triage(repos)
-  const chosen = toggles.narrowed === narrowed ? toggles.open : {}
-  const isOpen = (group: TriageGroup) =>
-    chosen[group] ?? (narrowed || group !== 'uncloned' || piles.length === 1)
-  const toggle = (group: TriageGroup) =>
-    setToggles({ narrowed, open: { ...chosen, [group]: !isOpen(group) } })
 
   const actions: Record<TriageGroup, ReactNode> = {
     attention: bulk.late > 0 && (
@@ -97,33 +117,27 @@ export const RepoTable = ({
     ),
   }
 
-  const labels = new Map(accounts.map((account) => [account.login, account.label]))
   // A column only where it says something: a fleet without code-atlas gets none.
   const atlasColumn = repos.some((repo) => repo.atlas !== null || repo.auditable)
   const columns = atlasColumn ? 7 : 6
   return (
     <div className="@container overflow-x-auto rounded-xl border border-line bg-panel shadow-card">
-      <table
-        className={cx(
-          'w-full border-collapse text-left',
-          atlasColumn ? 'min-w-[1000px]' : 'min-w-[920px]',
-        )}
-      >
+      <table className="w-full border-collapse text-left">
         <thead>
           <tr className="text-[11px] font-semibold tracking-wide text-faint uppercase">
             <th className="py-2.5 pr-3 pl-4 font-semibold">{t.repoTable.colRepo}</th>
-            <th className="px-3 py-2.5 font-semibold">{t.repoTable.colClone}</th>
-            <th className="px-3 py-2.5 font-semibold">{t.repoTable.colState}</th>
-            <th className="px-3 py-2.5 font-semibold">{t.repoTable.colGitHub}</th>
+            <th className={cx('px-3 py-2.5 font-semibold', WIDE)}>{t.repoTable.colClone}</th>
+            <th className={cx('px-3 py-2.5 font-semibold', ROOMY)}>{t.repoTable.colState}</th>
+            <th className={cx('px-3 py-2.5 font-semibold', ROOMY)}>{t.repoTable.colGitHub}</th>
             {atlasColumn && (
               <th
-                className="px-3 py-2.5 font-semibold whitespace-nowrap"
+                className={cx('px-3 py-2.5 font-semibold whitespace-nowrap', WIDE)}
                 title={t.repoTable.atlasColTitle}
               >
                 code-atlas
               </th>
             )}
-            <th className="px-3 py-2.5 font-semibold">{t.repoTable.colLastCommit}</th>
+            <th className={cx('px-3 py-2.5 font-semibold', WIDE)}>{t.repoTable.colLastCommit}</th>
             <th className="py-2.5 pr-4 pl-3" />
           </tr>
         </thead>
@@ -160,7 +174,10 @@ export const RepoTable = ({
                   <RepoRow
                     key={repo.id}
                     repo={repo}
-                    account={labels.get(repo.workspace) ?? null}
+                    owned={owned}
+                    selected={repo.id === selected}
+                    to={detailOf(repo.id)}
+                    onOpen={onOpen}
                     atlasColumn={atlasColumn}
                     atlasUrl={atlasUrl}
                     busy={busy.has(repo.id)}

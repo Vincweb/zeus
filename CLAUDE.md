@@ -52,7 +52,7 @@ pnpm release patch     # une version : bump, commit, tag, push — voir `docs/re
 src/cli.ts              commandes : (page) · init · status · clone · update · mcp
 src/shared/types.ts     le contrat entre serveur et page : ce que répond chaque route
 src/shared/repoTypes.ts, toolTypes.ts   ce qu'est un repo, ce qu'est un outil (repris par types.ts)
-src/shared/routes.ts    les URL de la page : `/`, `/fleet?root=…&workspace=…&show=…`, `/setup`
+src/shared/routes.ts    les URL de la page : `/`, `/fleet?root=…&workspace=…&show=…&repo=…`, `/setup`
 src/shared/triage.ts    ce qu'il y a à faire d'un repo : en retard, modifié, à pousser, CI en échec
                         (lus pareil par la page et `zeus mcp`), et les trois piles de la page ;
                         details.ts : le détail arrivé après la liste
@@ -93,10 +93,14 @@ src/client/             la page (React, TanStack Query, Tailwind v4)
   components/Opening    l'écran pendant la lecture d'une flotte
   components/Dashboard  une flotte : repos, actions, outils, autres dossiers git ; ses morceaux à
                         côté (Sidebar, TopBar, Summary, RepoCount) et son état dans des
-                        hooks (useConsole, useRepoActions, useFollowed)
+                        hooks (useFleet, useConsole, useRepoActions, useFollowed)
   components/Summary    la phrase qui dit combien de clones sont à traiter, et les six filtres
   components/RepoTable  le tableau des repos, en trois piles (à traiter, à jour, pas encore clonés) ;
-                        une ligne (RepoRow), ses cellules (RepoCells)
+                        une ligne (RepoRow), ses cellules (RepoCells) ; étroit, il ne garde que le
+                        nom, l'état, GitHub et le bouton
+  components/RepoDetail un repo en entier, ouvert à côté de la liste : la première chose à traiter
+                        et son bouton, puis son clone, GitHub, code-atlas, Claude (RepoFacts) —
+                        lu dans le statut déjà là, sans rien redemander
   components/Sidebar    le tour de la flotte : un compte par ligne, les outils, les autres dossiers
                         git, le terminal ; une colonne sur une fenêtre large, un bandeau sinon
   components/TerminalDock   le terminal de Zeus : le journal du serveur (Console), tenu en bas de la
@@ -182,7 +186,8 @@ CONTRIBUTING.md         travailler sur Zeus lui-même
 - **Aucun jeton stocké**, rien d'écrit sur GitHub : Zeus lit avec le `gh` de l'utilisateur,
   constate, et montre la commande (`gh auth login`) quand il manque quelque chose.
 - **Claude est invité, jamais lancé** : un prompt ouvert dans l'app, rempli et non envoyé
-  (`claudeLink`), ou copié.
+  (`claudeLink`), ou copié. « Ouvrir dans Claude », sur un repo, ouvre une session vide sur le
+  dossier de son clone — trouvé par le serveur, la page ne donne que `owner/name`.
 - **La CLI ne force pas sa sortie** (`process.exitCode`, pas `process.exit`) : un état de 200 Ko lu
   à travers un tube serait tronqué.
 - **Pas de dépendance à l'exécution** : la CLI publiée n'embarque que du Node.

@@ -44,3 +44,9 @@ test('reads the section back, and falls on the repositories for an unknown one',
   assert.equal(sectionOf(null), 'repos')
   assert.equal(sectionOf('settings'), 'repos')
 })
+
+test('names the repository whose detail is open, slash left readable', () => {
+  const path = fleetPath('/Users/me/dev', 'acme', { repo: 'acme/web app' })
+  assert.equal(path, '/fleet?root=/Users/me/dev&workspace=acme&repo=acme/web%20app')
+  assert.equal(new URL(path, 'http://localhost').searchParams.get('repo'), 'acme/web app')
+})

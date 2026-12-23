@@ -236,6 +236,10 @@ const RULES: Rule[] = [
     (login) => `coche au moins un repo — pour ne rien suivre de ${login}, décoche le compte`,
   ],
   [
+    /^(.+) is not cloned: there is no folder to open a session on$/,
+    (repo) => `${repo} n’est pas cloné : aucun dossier où ouvrir une session`,
+  ],
+  [
     /^the Claude app did not open: (.*)$/s,
     (why) => `l’application Claude ne s’est pas ouverte : ${again(why)}`,
   ],

@@ -17,6 +17,7 @@ export const App = () => {
         root={route.root}
         workspace={route.workspace}
         section={route.section}
+        repo={route.repo}
       />
     )
   }

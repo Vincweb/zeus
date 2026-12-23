@@ -429,6 +429,14 @@ const main = async () => {
         height: 900,
         ready: 'table',
       },
+      // One repository opened beside the list: the table narrows and leaves the rest to its detail.
+      {
+        name: 'detail',
+        url: `${fleet}&repo=${ORG}/storefront`,
+        width: 1440,
+        height: 900,
+        ready: '#detail-title',
+      },
       // Shorter than the others: the tools are a part of the fleet of their own.
       {
         name: 'tools',

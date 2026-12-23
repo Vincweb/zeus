@@ -112,6 +112,10 @@ export const createHome = (input: { dir: string; hidden: string[] }) =>
 export const openInClaude = (root: string, prompt: string) =>
   post<{ opened: true }>('/api/claude/open', { root, prompt })
 
+/** Opens the Claude desktop app on the clone of a repository: an empty session, nothing sent. */
+export const openRepoInClaude = (root: string, id: string) =>
+  post<{ opened: true }>('/api/claude/open-repo', { root, id })
+
 /**
  * Installs a tool: on the machine, in Claude Code, or — `repo` — in one clone. Only names travel:
  * what is run is the recipe the server holds for that tool.

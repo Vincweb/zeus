@@ -68,6 +68,14 @@ const SAMPLES: [string, string][] = [
     'GitHub n’a pas répondu : organisations illisibles : délai dépassé',
   ],
   ['relative path: Projects', 'chemin relatif : Projects'],
+  [
+    'acme/app is not cloned: there is no folder to open a session on',
+    'acme/app n’est pas cloné : aucun dossier où ouvrir une session',
+  ],
+  [
+    'the Claude app did not open: no application took the link (code 1)',
+    'l’application Claude ne s’est pas ouverte : aucune application n’a pris le lien (code 1)',
+  ],
   ['unknown API route: /api/new', 'route d’API inconnue : /api/new'],
 ]
 

@@ -4,10 +4,16 @@ import { FLEET_PATH, SETUP_PATH, sectionOf, type FleetSection } from '../shared/
 export type Route =
   | { view: 'welcome' }
   /**
-   * One root, the account its repositories are narrowed to — null for all of them —, and which
-   * part of the fleet is on screen.
+   * One root, the account its repositories are narrowed to — null for all of them —, which part
+   * of the fleet is on screen, and the repository whose detail is open beside the list.
    */
-  | { view: 'fleet'; root: string; workspace: string | null; section: FleetSection }
+  | {
+      view: 'fleet'
+      root: string
+      workspace: string | null
+      section: FleetSection
+      repo: string | null
+    }
   /** The folder being set up; empty until one is typed. */
   | { view: 'setup'; dir: string }
 
@@ -23,6 +29,7 @@ const parse = (): Route => {
         root,
         workspace: url.searchParams.get('workspace'),
         section: sectionOf(url.searchParams.get('show')),
+        repo: url.searchParams.get('repo'),
       }
     : { view: 'welcome' }
 }

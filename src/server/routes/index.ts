@@ -10,7 +10,7 @@ import {
   setupTarget,
 } from './homes'
 import { dismissEntry, journalEntries, journalLines, stopEntry } from './journal'
-import { audit, backToDefault, clone, detailsOf, statusOf, update } from './repos'
+import { audit, backToDefault, clone, detailsOf, openInClaude, statusOf, update } from './repos'
 import { install, runTool, toolVersions } from './tools'
 
 /** Every route of the API, by its path. */
@@ -38,4 +38,5 @@ export const ROUTES: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['/api/setup/target', setupTarget],
   ['/api/setup/create', setupCreate],
   ['/api/claude/open', openClaude],
+  ['/api/claude/open-repo', openInClaude],
 ])
