@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atlasProjectUrl } from './routes'
+import { atlasProjectUrl, fleetPath, sectionOf } from './routes'
 
 test('links a clone to its page in a running code-atlas', () => {
   assert.equal(
@@ -24,4 +24,23 @@ test('escapes what would end the query in a folder name', () => {
 
 test('gives nothing for an announce that is not an address', () => {
   assert.equal(atlasProjectUrl('127.0.0.1:4800', '/Users/me/dev/acme/web'), null)
+})
+
+test('names a fleet by its root, and the account only when there is one', () => {
+  assert.equal(fleetPath('/Users/me/my dev'), '/fleet?root=/Users/me/my%20dev')
+  assert.equal(fleetPath('/Users/me/dev', 'acme'), '/fleet?root=/Users/me/dev&workspace=acme')
+})
+
+test('names a section of the fleet only when it is not the repositories', () => {
+  assert.equal(fleetPath('/Users/me/dev', null, { section: 'repos' }), '/fleet?root=/Users/me/dev')
+  assert.equal(
+    fleetPath('/Users/me/dev', 'acme', { section: 'tools' }),
+    '/fleet?root=/Users/me/dev&workspace=acme&show=tools',
+  )
+})
+
+test('reads the section back, and falls on the repositories for an unknown one', () => {
+  assert.equal(sectionOf('folders'), 'folders')
+  assert.equal(sectionOf(null), 'repos')
+  assert.equal(sectionOf('settings'), 'repos')
 })

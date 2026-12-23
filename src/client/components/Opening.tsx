@@ -50,8 +50,8 @@ const Source = ({ label, detail }: { label: string; detail: string | null }) => 
 
 /**
  * The few seconds between choosing a folder and seeing its fleet. The screen already has the
- * shape of the one to come — header, six figures, the table — so the page settles instead of
- * jumping, and it says in plain words what Zeus is reading meanwhile.
+ * shape of the one to come — the sidebar, the sentence and its filters, the table — so the page
+ * settles instead of jumping, and it says in plain words what Zeus is reading meanwhile.
  *
  * The name comes from the marker alone, which answers at once, or from what this browser remembers.
  */
@@ -67,120 +67,119 @@ export const Opening = ({ root }: { root: string }) => {
   const accounts = remembered?.accounts ?? []
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 pt-5 pb-12 sm:px-6">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="flex items-center gap-2.5">
+    <div className="flex min-h-screen flex-col side:flex-row">
+      <aside className="border-b border-line bg-panel side:h-screen side:w-64 side:shrink-0 side:border-r side:border-b-0">
+        <div className="flex items-center gap-2.5 px-4 py-2.5 sm:px-6 side:px-4 side:py-4">
           <Link
             to={WELCOME_PATH}
             title={t.nav.home}
             aria-label={t.nav.home}
-            className="grid size-8 place-content-center rounded-lg bg-text text-accent-fill"
+            className="grid size-8 shrink-0 place-content-center rounded-lg bg-text text-accent-fill"
           >
             <BoltIcon width="18" height="18" />
           </Link>
-          <div>
-            <div className="flex items-baseline gap-2">
-              {name === null ? (
-                <Bar className="h-5 w-28" />
-              ) : (
-                <h1 className="text-[17px] leading-5 font-semibold tracking-tight">{name}</h1>
-              )}
-              <Link to={WELCOME_PATH} className="text-[12px] text-accent hover:underline">
-                {t.nav.changeFolder}
-              </Link>
-            </div>
-            <div className="mt-0.5 text-[12px] break-all text-muted">
+          <div className="min-w-0">
+            {name === null ? (
+              <Bar className="h-5 w-28" />
+            ) : (
+              <h1 className="truncate text-[15px] leading-5 font-semibold tracking-tight">
+                {name}
+              </h1>
+            )}
+            <div className="mt-0.5 hidden text-[12px] text-muted side:block">
               {label === null ? (
-                <Bar className="inline-block h-3 w-44 align-middle" />
+                <Bar className="h-3 w-36" />
               ) : (
-                <span className="font-mono text-[11.5px]">{label}</span>
+                <span className="block truncate font-mono text-[11.5px]">{label}</span>
               )}
             </div>
           </div>
+          <Link
+            to={WELCOME_PATH}
+            className="ml-auto text-[12px] whitespace-nowrap text-accent hover:underline side:hidden"
+          >
+            {t.nav.changeFolder}
+          </Link>
         </div>
-      </header>
+        <div className="hidden flex-col gap-3 px-5 pt-3 side:flex" aria-hidden="true">
+          {['w-12', 'w-36', 'w-28', 'w-24'].map((width, index) => (
+            <Bar key={index} className={cx('h-3', width)} />
+          ))}
+        </div>
+      </aside>
 
-      <section
-        role="status"
-        aria-live="polite"
-        className="relative mt-5 overflow-hidden rounded-xl border border-line bg-panel shadow-card"
-      >
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-4 px-5 py-5 sm:px-6">
-          <span className="relative grid size-14 shrink-0 place-content-center">
-            <span className="animate-ring absolute inset-1 rounded-2xl border-2 border-accent-fill" />
-            <span className="animate-ring absolute inset-1 rounded-2xl border-2 border-accent-fill [animation-delay:1.1s]" />
-            <span className="relative grid size-12 place-content-center rounded-2xl bg-text text-accent-fill">
-              <BoltIcon width="26" height="26" />
+      <div className="mx-auto w-full max-w-[1320px] min-w-0 flex-1 px-4 pt-4 pb-12 sm:px-6">
+        <section
+          role="status"
+          aria-live="polite"
+          className="relative overflow-hidden rounded-xl border border-line bg-panel shadow-card"
+        >
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-4 px-5 py-5 sm:px-6">
+            <span className="relative grid size-14 shrink-0 place-content-center">
+              <span className="animate-ring absolute inset-1 rounded-2xl border-2 border-accent-fill" />
+              <span className="animate-ring absolute inset-1 rounded-2xl border-2 border-accent-fill [animation-delay:1.1s]" />
+              <span className="relative grid size-12 place-content-center rounded-2xl bg-text text-accent-fill">
+                <BoltIcon width="26" height="26" />
+              </span>
             </span>
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-[16px] font-semibold tracking-tight">{t.opening.title}</h2>
-            <div className="mt-2 flex flex-col gap-1.5">
-              <Source
-                label="GitHub"
-                detail={
-                  accounts.length > 0
-                    ? t.opening.reposOf(accounts.join(', '))
-                    : t.opening.yourAccounts
-                }
-              />
-              <Source
-                label={t.opening.machine}
-                detail={label === null ? null : t.opening.clonesUnder(label)}
-              />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[16px] font-semibold tracking-tight">{t.opening.title}</h2>
+              <div className="mt-2 flex flex-col gap-1.5">
+                <Source
+                  label="GitHub"
+                  detail={
+                    accounts.length > 0
+                      ? t.opening.reposOf(accounts.join(', '))
+                      : t.opening.yourAccounts
+                  }
+                />
+                <Source
+                  label={t.opening.machine}
+                  detail={label === null ? null : t.opening.clonesUnder(label)}
+                />
+              </div>
             </div>
+            <p className="max-w-[30ch] text-[12.5px] leading-relaxed text-muted">
+              {slow ? t.opening.slow : t.opening.wait}
+            </p>
           </div>
-          <p className="max-w-[30ch] text-[12.5px] leading-relaxed text-muted">
-            {slow ? t.opening.slow : t.opening.wait}
-          </p>
-        </div>
-        <div className="h-[3px] overflow-hidden bg-line-soft" aria-hidden="true">
-          <span className="animate-slide block h-full w-1/4 rounded-full bg-accent-fill" />
-        </div>
-      </section>
-
-      <div aria-hidden="true">
-        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-          {['w-20', 'w-16', 'w-16', 'w-24', 'w-16', 'w-20'].map((width, index) => (
-            <div
-              key={index}
-              className="rounded-xl border border-line bg-panel px-3.5 py-3 shadow-card"
-            >
-              <Bar className={cx('h-3', width)} />
-              <Bar className="mt-2.5 h-7 w-10" />
-              <Bar className="mt-2.5 h-3 w-28 max-w-full" />
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-5 flex items-center gap-3">
-          <Bar className="h-8 w-full max-w-xs rounded-md" />
-          <Bar className="h-3 w-24" />
-        </div>
-
-        <div className="mt-3 overflow-hidden rounded-xl border border-line bg-panel shadow-card">
-          <div className="border-b border-line bg-raised px-4 py-2.5">
-            <Bar className="h-3 w-24" />
+          <div className="h-[3px] overflow-hidden bg-line-soft" aria-hidden="true">
+            <span className="animate-slide block h-full w-1/4 rounded-full bg-accent-fill" />
           </div>
-          {ROWS.map(([title, description, clone, state], index) => (
-            <div
-              key={index}
-              className="flex items-center gap-6 border-t border-line-soft px-4 py-3 first:border-t-0"
-            >
-              <div className="min-w-0 flex-[2]">
-                <Bar className={cx('h-3.5', title)} />
-                <Bar className={cx('mt-2 h-3 max-w-full', description)} />
-              </div>
-              <div className="hidden min-w-0 flex-1 md:block">
-                <Bar className={cx('h-3 max-w-full', clone)} />
-                <Bar className="mt-2 h-3 w-14" />
-              </div>
-              <div className="hidden flex-1 sm:block">
-                <Bar className={cx('h-5 rounded-full', state)} />
-              </div>
-              <Bar className="h-7 w-28 shrink-0 rounded-md" />
+        </section>
+
+        <div aria-hidden="true">
+          <Bar className="mt-6 h-6 w-56" />
+          <div className="mt-3 flex flex-wrap gap-2">
+            {['w-16', 'w-24', 'w-32', 'w-24', 'w-28', 'w-24'].map((width, index) => (
+              <Bar key={index} className={cx('h-7 rounded-full', width)} />
+            ))}
+          </div>
+
+          <div className="mt-4 overflow-hidden rounded-xl border border-line bg-panel shadow-card">
+            <div className="border-b border-line bg-raised px-4 py-2.5">
+              <Bar className="h-3 w-24" />
             </div>
-          ))}
+            {ROWS.map(([title, description, clone, state], index) => (
+              <div
+                key={index}
+                className="flex items-center gap-6 border-t border-line-soft px-4 py-3 first:border-t-0"
+              >
+                <div className="min-w-0 flex-[2]">
+                  <Bar className={cx('h-3.5', title)} />
+                  <Bar className={cx('mt-2 h-3 max-w-full', description)} />
+                </div>
+                <div className="hidden min-w-0 flex-1 md:block">
+                  <Bar className={cx('h-3 max-w-full', clone)} />
+                  <Bar className="mt-2 h-3 w-14" />
+                </div>
+                <div className="hidden flex-1 sm:block">
+                  <Bar className={cx('h-5 rounded-full', state)} />
+                </div>
+                <Bar className="h-7 w-28 shrink-0 rounded-md" />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

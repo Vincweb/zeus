@@ -31,12 +31,16 @@ then the parent folder; then the accounts found. Zeus observes and says what to 
 ## The fleet
 
 <div align="center">
-<img src="media/workspace.png" alt="The acme workspace: four clones to handle — two behind with their update button, one with three modified files and a failing CI, one to push —, one up to date, and six repositories not cloned yet, folded behind a “Clone all…” button; underneath, the command that declares Zeus to Claude Code" width="960">
+<img src="media/workspace.png" alt="The acme workspace, picked in the sidebar: four clones to handle — two behind with their update button, one with three modified files and a failing CI, one to push —, one up to date, and six repositories not cloned yet, folded behind a “Clone all…” button; underneath, the command that declares Zeus to Claude Code" width="960">
 </div>
 
-In the header, Zeus's terminal and a window on driving the fleet from Claude; then one tab per
-workspace, a sentence that says how many clones there are to handle, six filters with their counts,
-the tools folded beneath them, and the table of repositories.
+A sidebar leads around the fleet: one entry per workspace, then what the parent folder holds
+besides its repositories — the tools, the other git folders — and Zeus's terminal. On a narrow
+window the same entries sit in a band above the page.
+
+At the top of the page: the search that narrows the table, when the fleet was read, “Refresh”, and
+a window on driving the fleet from Claude. Then a sentence that says how many clones there are to
+handle, six filters with their counts, and the table of repositories.
 
 The table comes in three piles:
 
@@ -54,10 +58,14 @@ finds, and “Update all” and “Clone all…” act on what the table shows.
 Only a clone is ever “to handle”: there is nothing to do here about a repository that is not on
 this machine, whatever its CI says — the “Failing CI” filter still finds it.
 
-Under the table: the command that declares Zeus to Claude Code, until it is declared; then two
-folded lists — the other git folders found under the root (without a remote, outside GitHub, from
-another account, not followed, no longer listed by GitHub), each with its reason, and the archived
-repositories that are not cloned.
+Under the table: the command that declares Zeus to Claude Code, until it is declared; then the
+archived repositories that are not cloned, folded.
+
+The tools and the other git folders are parts of the fleet of their own, one click away in the
+sidebar, each with its own address (`&show=tools`, `&show=folders`). The other git folders are
+those found under the root that are not the clone of a followed repository — without a remote,
+outside GitHub, from another account, not followed, no longer listed by GitHub — each with its
+reason. Zeus never touches them.
 
 A large account is listed at once and detailed afterwards: the CI and pull requests of its
 repositories that are not cloned arrive a few seconds later, without holding the page — and
@@ -69,8 +77,9 @@ tools, the code-atlas score and the Claude Code memory badge are in
 
 ## Zeus's terminal
 
-A button at the top of the page, a window that comes up from the bottom. It shows what a tool
-started from the page prints, opens the page that tool serves, and stops it.
+A button at the foot of the sidebar, a panel held at the bottom of the page: the repositories stay
+in view and in reach above it. It shows what a tool started from the page prints, opens the page
+that tool serves, and stops it.
 
 It also keeps what the server itself did: its own lines, and each clone, update or installation
 with the commands it ran and what they answered. It lives in the server's memory; what is over can

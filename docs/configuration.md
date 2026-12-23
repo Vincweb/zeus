@@ -49,4 +49,4 @@ It can stay empty. `.zeus/config.json`, optional, holds only what nobody else ca
 | `folders`         | the folder new clones of an account go to, when it is not the account's name.                                                                                                                      |
 | `tools`           | cross-project tools on top of the default ones (Claude Code, code-atlas, claude-context-viewer); a tool that reuses the `id` of a default one replaces it. See [Cross-project tools](tools.md).    |
 | `scanDepth`       | how many levels of folders the scan for clones goes down under the parent folder — from `1` to `6`, `3` by default.                                                                                |
-| `includeArchived` | whether archived repositories that are not cloned are listed with the others — `false` by default: they stay in a folded list at the end of the page.                                              |
+| `includeArchived` | whether archived repositories that are not cloned are listed with the others — `false` by default: they stay in a folded list under the table.                                                     |

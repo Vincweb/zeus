@@ -43,7 +43,7 @@ export const frActions: Pick<Strings, keyof typeof enActions> = {
     intro: (terminal: boolean) => (
       <>
         Ceux de Zeus, plus ceux que {mono('.zeus/config.json')} ajoute. « Lancer » le démarre dans
-        Zeus, et son terminal (en haut de page) montre ce qu’il écrit
+        Zeus, dont le terminal s’ouvre pour montrer ce qu’il écrit
         {terminal ? ' ; l’icône de terminal l’ouvre plutôt dans Terminal' : ''}. Installer et mettre
         à jour montrent d’abord ce qui sera lancé.
       </>

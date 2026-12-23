@@ -11,7 +11,14 @@ export const App = () => {
   const route = useRoute()
   // Keyed by root: another folder is another screen, not the same one with stale filters.
   if (route.view === 'fleet') {
-    return <Dashboard key={route.root} root={route.root} workspace={route.workspace} />
+    return (
+      <Dashboard
+        key={route.root}
+        root={route.root}
+        workspace={route.workspace}
+        section={route.section}
+      />
+    )
   }
   if (route.view === 'setup') return <Setup key={route.dir} dir={route.dir} />
   return <Welcome />

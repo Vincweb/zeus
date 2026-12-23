@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from 'react'
-import { FLEET_PATH, SETUP_PATH } from '../shared/routes'
+import { FLEET_PATH, SETUP_PATH, sectionOf, type FleetSection } from '../shared/routes'
 
 export type Route =
   | { view: 'welcome' }
-  /** One root, and the account its repositories are narrowed to — null for all of them. */
-  | { view: 'fleet'; root: string; workspace: string | null }
+  /**
+   * One root, the account its repositories are narrowed to — null for all of them —, and which
+   * part of the fleet is on screen.
+   */
+  | { view: 'fleet'; root: string; workspace: string | null; section: FleetSection }
   /** The folder being set up; empty until one is typed. */
   | { view: 'setup'; dir: string }
 
@@ -15,7 +18,12 @@ const parse = (): Route => {
   const root = url.searchParams.get('root') ?? ''
   // A fleet URL without its root has nothing to show: that is the welcome page.
   return pathname === FLEET_PATH && root !== ''
-    ? { view: 'fleet', root, workspace: url.searchParams.get('workspace') }
+    ? {
+        view: 'fleet',
+        root,
+        workspace: url.searchParams.get('workspace'),
+        section: sectionOf(url.searchParams.get('show')),
+      }
     : { view: 'welcome' }
 }
 
